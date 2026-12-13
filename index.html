@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hydrogen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2f3f5;
+    --surface: #ffffff;
+    --border: #e4e6ea;
+    --text: #1c1e21;
+    --muted: #8a8f98;
+    --accent: #2f6fed;
+    --accent-soft: #eaf1fe;
+    --hover: #f3f4f6;
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    height: 100%;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  .app { display: flex; flex-direction: column; height: 100%; }
+
+  /* ---------- Barre du haut ---------- */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.02em;
+  }
+
+  .logo-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    font-size: 14px;
+    font-weight: 800;
+  }
+
+  .doc-title {
+    border: none;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 8px;
+    width: 260px;
+  }
+  .doc-title:hover { background: var(--hover); }
+  .doc-title:focus { background: var(--hover); box-shadow: 0 0 0 2px var(--accent-soft); }
+
+  .save-state {
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 90px;
+  }
+
+  .spacer { flex: 1; }
+
+  .btn {
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { background: var(--hover); }
+  .btn.primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn.primary:hover { filter: brightness(1.08); }
+
+  /* ---------- Barre d'outils ---------- */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+
+  .tool {
+    width: 32px;
+    height: 32px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    color: #3c4043;
+    flex-shrink: 0;
+  }
+  .tool:hover { background: var(--hover); }
+  .tool.active { background: var(--accent-soft); color: var(--accent); }
+  .tool svg { width: 17px; height: 17px; }
+  .tool:disabled { opacity: .35; cursor: default; }
+
+  .sep {
+    width: 1px;
+    height: 22px;
+    background: var(--border);
+    margin: 0 8px;
+    flex-shrink: 0;
+  }
+
+  select.tool-select {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 6px 8px;
+    height: 32px;
+    cursor: pointer;
+    outline: none;
+  }
+  select.tool-select:hover { background: var(--hover); }
+  select#fontSize { width: 64px; }
+
+  .color-btn { position: relative; }
+  .color-dot {
+    position: absolute;
+    bottom: 3px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 14px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accent);
+  }
+  .highlight-dot { background: #ffe066; }
+
+  input[type="color"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  /* ---------- Zone de page ---------- */
+  .canvas {
+    flex: 1;
+    overflow-y: auto;
+    padding: 32px 16px 60px;
+  }
+
+  .page {
+    width: 794px;
+    max-width: 100%;
+    min-height: 1000px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06), 0 8px 24px rgba(0,0,0,.05);
+    padding: 80px 90px;
+    outline: none;
+    font-size: 15px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+  }
+  .page:empty::before {
+    content: attr(data-placeholder);
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .page:focus { border-color: #d5d9e0; }
+
+  .page h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin: 0.6em 0 0.4em; }
+  .page h2 { font-size: 23px; font-weight: 700; letter-spacing: -0.01em; margin: 0.6em 0 0.4em; }
+  .page h3 { font-size: 18px; font-weight: 700; margin: 0.6em 0 0.4em; }
+  .page ul, .page ol { padding-left: 1.6em; margin: 0.5em 0; }
+
+  /* ---------- Barre du bas ---------- */
+  .statusbar {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 7px 18px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 860px) {
+    .doc-title { width: 140px; }
+    .page { padding: 40px 28px; min-height: 800px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="logo"><span class="logo-badge">H</span>Hydrogen</div>
+    <input class="doc-title" id="docTitle" value="Document sans titre" spellcheck="false">
+    <span class="save-state" id="saveState">Enregistré</span>
+    <div class="spacer"></div>
+    <button class="btn" id="btnPrint">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      Imprimer
+    </button>
+    <button class="btn primary" id="btnDownload">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+      Télécharger
+    </button>
+  </div>
+
+  <div class="toolbar">
+    <button class="tool" data-cmd="undo" title="Annuler">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+    </button>
+    <button class="tool" data-cmd="redo" title="Rétablir">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
+    </button>
+
+    <div class="sep"></div>
+
+    <select class="tool-select" id="styleSelect" title="Style">
+      <option value="p">Texte</option>
+      <option value="h1">Titre 1</option>
+      <option value="h2">Titre 2</option>
+      <option value="h3">Titre 3</option>
+    </select>
+
+    <select class="tool-select" id="fontSize" title="Taille de police">
+      <option value="2">11</option>
+      <option value="3" selected>12</option>
+      <option value="4">14</option>
+      <option value="5">18</option>
+      <option value="6">24</option>
+      <option value="7">36</option>
+    </select>
+
+    <div class="sep"></div>
+
+    <button class="tool" data-cmd="bold" title="Gras (Ctrl+B)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h7a4 4 0 0 1 0 8H7z"/><path d="M7 12h8a4 4 0 0 1 0 8H7z"/></svg>
+    </button>
+    <button class="tool" data-cmd="italic" title="Italique (Ctrl+I)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/></svg>
+    </button>
+    <button class="tool" data-cmd="underline" title="Souligné (Ctrl+U)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v7a6 6 0 0 0 12 0V3"/><line x1="4" y1="21" x2="20" y2="21"/></svg>
+    </button>
+    <button class="tool" data-cmd="strikeThrough" title="Barré">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H9a3 3 0 0 0-2.8 4"/><path d="M12 19h4a3 3 0 0 0 1-5.8"/><path d="M4 12h16"/></svg>
+    </button>
+
+    <div class="sep"></div>
+
+    <button class="tool color-btn" title="Couleur du texte">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l6.5-16h3L20 20"/><path d="M7.5 13h9"/></svg>
+      <span class="color-dot" id="textDot"></span>
+      <input type="color" id="textColor" value="#1c1e21">
+    </button>
+    <button class="tool color-btn" title="Surligner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14l-4 4 1.5 1.5L4 21l4-1 1.5 1.5"/><path d="M14 4l6 6-8 8-6-6z"/></svg>
+      <span class="color-dot highlight-dot" id="hlDot"></span>
+      <input type="color" id="hlColor" value="#ffe066">
+    </button>
+
+    <div class="sep"></div>
+
+    <button class="tool" data-cmd="justifyLeft" title="Aligner à gauche">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="17" y2="18"/></svg>
+    </button>
+    <button class="tool" data-cmd="justifyCenter" title="Centrer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="5" y1="18" x2="19" y2="18"/></svg>
+    </button>
+    <button class="tool" data-cmd="justifyRight" title="Aligner à droite">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="7" y1="18" x2="20" y2="18"/></svg>
+    </button>
+    <button class="tool" data-cmd="justifyFull" title="Justifier">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+    </button>
+
+    <div class="sep"></div>
+
+    <button class="tool" data-cmd="insertUnorderedList" title="Liste à puces">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="18" r="1" fill="currentColor"/><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/></svg>
+    </button>
+    <button class="tool" data-cmd="insertOrderedList" title="Liste numérotée">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><text x="3" y="8" font-size="7" fill="currentColor" stroke="none" font-family="inherit">1</text><text x="3" y="15" font-size="7" fill="currentColor" stroke="none" font-family="inherit">2</text><text x="3" y="22" font-size="7" fill="currentColor" stroke="none" font-family="inherit">3</text><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/></svg>
+    </button>
+
+    <div class="sep"></div>
+
+    <button class="tool" id="btnClearFormat" title="Effacer la mise en forme">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l4-4 12 12-4 4z"/><line x1="9" y1="11" x2="4.5" y2="15.5"/><line x1="2" y1="21" x2="22" y2="21"/></svg>
+    </button>
+  </div>
+
+  <div class="canvas">
+    <div class="page" id="page" contenteditable="true" spellcheck="true" data-placeholder="Commencez à écrire…"></div>
+  </div>
+
+  <div class="statusbar">
+    <span id="wordCount">0 mot</span>
+    <span id="charCount">0 caractère</span>
+    <div class="spacer"></div>
+    <span>Hydrogen · Plus Jakarta Sans · 100 %</span>
+  </div>
+
+</div>
+
+<script>
+  const page = document.getElementById('page');
+  const saveState = document.getElementById('saveState');
+  const docTitle = document.getElementById('docTitle');
+  const STORE_KEY = 'hydrogen.doc';
+
+  /* ---------- Persistance ---------- */
+  function load() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORE_KEY));
+      if (data) {
+        page.innerHTML = data.html || '';
+        docTitle.value = data.title || 'Document sans titre';
+      }
+    } catch (e) { /* ignore */ }
+  }
+
+  let saveTimer = null;
+  function scheduleSave() {
+    saveState.textContent = 'Modification…';
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        html: page.innerHTML,
+        title: docTitle.value,
+        savedAt: Date.now()
+      }));
+      saveState.textContent = 'Enregistré';
+    }, 500);
+  }
+
+  /* ---------- Compteurs ---------- */
+  function updateCounts() {
+    const text = page.innerText.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    const chars = page.innerText.replace(/\n/g, '').length;
+    document.getElementById('wordCount').textContent = words + (words > 1 ? ' mots' : ' mot');
+    document.getElementById('charCount').textContent = chars + (chars > 1 ? ' caractères' : ' caractère');
+  }
+
+  page.addEventListener('input', () => { scheduleSave(); updateCounts(); });
+  docTitle.addEventListener('input', scheduleSave);
+
+  /* ---------- Commandes ---------- */
+  document.querySelectorAll('[data-cmd]').forEach(btn => {
+    btn.addEventListener('mousedown', e => e.preventDefault());
+    btn.addEventListener('click', () => {
+      document.execCommand(btn.dataset.cmd, false, null);
+      refreshToolbar();
+      scheduleSave();
+    });
+  });
+
+  document.getElementById('styleSelect').addEventListener('change', e => {
+    document.execCommand('formatBlock', false, '<' + e.target.value + '>');
+    page.focus();
+    scheduleSave();
+  });
+
+  document.getElementById('fontSize').addEventListener('change', e => {
+    document.execCommand('fontSize', false, e.target.value);
+    page.focus();
+    scheduleSave();
+  });
+
+  const textColor = document.getElementById('textColor');
+  textColor.addEventListener('input', () => {
+    document.getElementById('textDot').style.background = textColor.value;
+    document.execCommand('foreColor', false, textColor.value);
+    scheduleSave();
+  });
+
+  const hlColor = document.getElementById('hlColor');
+  hlColor.addEventListener('input', () => {
+    document.getElementById('hlDot').style.background = hlColor.value;
+    document.execCommand('hiliteColor', false, hlColor.value);
+    scheduleSave();
+  });
+
+  document.getElementById('btnClearFormat').addEventListener('click', () => {
+    document.execCommand('removeFormat', false, null);
+    page.focus();
+    scheduleSave();
+  });
+
+  /* ---------- État actif des boutons ---------- */
+  const cmdButtons = [...document.querySelectorAll('[data-cmd]')];
+  function refreshToolbar() {
+    cmdButtons.forEach(btn => {
+      const cmd = btn.dataset.cmd;
+      try { btn.classList.toggle('active', document.queryCommandState(cmd)); } catch (e) {}
+    });
+    const block = (() => {
+      try { return document.queryCommandValue('formatBlock'); } catch (e) { return ''; }
+    })();
+    const sel = document.getElementById('styleSelect');
+    sel.value = ['h1','h2','h3'].includes(block) ? block : 'p';
+  }
+  page.addEventListener('selectionchange', refreshToolbar);
+  document.addEventListener('selectionchange', () => {
+    if (document.activeElement === page) refreshToolbar();
+  });
+
+  /* ---------- Impression & téléchargement ---------- */
+  document.getElementById('btnPrint').addEventListener('click', () => {
+    const w = window.open('', '_blank');
+    if (!w) return;
+    w.document.write(
+      '<html><head><title>' + docTitle.value + '</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">' +
+      '<style>body{font-family:"Plus Jakarta Sans",sans-serif;line-height:1.7;padding:40px;color:#1c1e21}</style>' +
+      '</head><body>' + page.innerHTML + '</body></html>'
+    );
+    w.document.close();
+    w.focus();
+    setTimeout(() => w.print(), 400);
+  });
+
+  document.getElementById('btnDownload').addEventListener('click', () => {
+    const html =
+      '<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' +
+      '<style>body{font-family:"Plus Jakarta Sans",Arial,sans-serif;line-height:1.7}</style></head><body>' +
+      page.innerHTML + '</body></html>';
+    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = docTitle.value.replace(/[\\/:*?"<>|]/g, '') + '.doc';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  /* ---------- Raccourcis ---------- */
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+      e.preventDefault();
+      scheduleSave();
+      saveState.textContent = 'Enregistré';
+    }
+  });
+
+  load();
+  updateCounts();
+  refreshToolbar();
+</script>
+</body>
+</html>
