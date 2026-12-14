@@ -1035,6 +1035,44 @@
   .home-chip.on { background: var(--chip-on); color: var(--text); font-weight: 600; }
   .home-fsep { width: 1px; height: 18px; background: var(--border); margin: 0 8px; flex-shrink: 0; }
   .tb-side, .tb-center { display: contents; }
+  /* ---------- Fonctionnalités pro ---------- */
+  .page { position: relative; }
+  .pro-hf { position: absolute; top: 34px; left: 90px; right: 90px; text-align: center; font-size: 12px; color: #555; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
+  .pro-pf { position: absolute; bottom: 34px; left: 90px; right: 90px; text-align: center; font-size: 12px; color: #555; border-top: 1px solid #e5e7eb; padding-top: 4px; }
+  .pro-wm { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%) rotate(-28deg); font-size: 80px; font-weight: 800; color: rgba(28,30,33,.08); pointer-events: none; white-space: nowrap; user-select: none; }
+  hr.pro-break { border: none; border-top: 2px dashed #b6bcc6; margin: 24px 0; }
+  @media print { hr.pro-break { page-break-after: always; border: none; height: 0; margin: 0; } .pro-hf, .pro-pf { position: fixed; } .pro-wm { position: fixed; } }
+  .page.cols2 { column-count: 2; column-gap: 48px; }
+  .page.cols3 { column-count: 3; column-gap: 40px; }
+  .page.pborder-fine { border: 1px solid #4b5563; }
+  .page.pborder-double { border: 4px double #4b5563; }
+  .page.pborder-color { border: 3px solid var(--accent); }
+  body.landscape .page { width: 1123px; min-height: 794px; }
+  .pro-check { list-style: none; padding-left: .4em; }
+  .pro-check .ck { cursor: pointer; margin-right: 6px; user-select: none; }
+  .pro-check li.done { color: #8a8f98; text-decoration: line-through; }
+  .page ol ol { list-style: lower-alpha; }
+  .page ol ol ol { list-style: lower-roman; }
+  table.zebra tbody tr:nth-child(even) { background: #f3f4f6; }
+  [data-theme="dark"] table.zebra tbody tr:nth-child(even) { background: #1a1e25; }
+  .pro-bm { border-bottom: 1px dashed var(--accent); color: inherit; text-decoration: none; }
+  .pro-notes { border-top: 1px solid var(--border); margin-top: 40px; padding-top: 8px; font-size: 13px; }
+  .pro-sig { margin-top: 40px; max-width: 320px; }
+  .pro-sig-line { border-bottom: 1px solid #333; height: 48px; }
+  .pro-sigimg { max-height: 80px; display: block; }
+  .sym-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }
+  .sym-grid button { font-size: 16px; padding: 6px 0; border: none; background: var(--hover); border-radius: 8px; cursor: pointer; color: var(--text); }
+  .sym-grid button:hover { background: var(--chip-on); }
+  .pal-input { width: 100%; border: 1px solid var(--border); background: transparent; border-radius: var(--r-ctl); padding: 9px 12px; font: inherit; font-size: 13px; color: var(--text); margin-bottom: 8px; }
+  .pal-list { max-height: 300px; overflow-y: auto; }
+  .pal-item { display: flex; align-items: center; justify-content: space-between; width: 100%; border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  .pal-item small { color: var(--muted); }
+  .pal-item:hover, .pal-item.sel { background: var(--hover); }
+  .book-wrap { overflow: auto; max-height: 70vh; }
+  .book-pages { background: #fff; color: #1c1e21; width: 1648px; height: 1123px; column-width: 794px; column-gap: 60px; column-fill: auto; column-rule: 1px solid #e5e7eb; padding: 60px 70px; font-family: Inter, system-ui, sans-serif; border-radius: 8px; }
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stat-grid div { background: var(--hover); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
+  .stat-grid b { display: block; font-size: 17px; }
 </style>
 </head>
 <body>
@@ -2216,7 +2254,7 @@
   requestAnimationFrame(fitPageZoom);
 
   /* ---------- Barre latérale des pages ---------- */
-  const PAGE_H = 1123;
+  let PAGE_H = 1123;
   const canvas = document.getElementById('canvas');
   const pagesBar = document.getElementById('pagesBar');
   const pagesList = document.getElementById('pagesList');
@@ -4172,11 +4210,586 @@
   };
 
   /* ---------- Branchement des menus ---------- */
+  /* ---------- Fonctionnalités pro (30) ---------- */
+  function proInsertHTML(html) {
+    restoreRange();
+    document.execCommand('insertHTML', false, html);
+    scheduleSave();
+  }
+  function proCurTable() {
+    const s = window.getSelection();
+    if (!s.rangeCount) return null;
+    let n = s.getRangeAt(0).startContainer;
+    if (n.nodeType === 3) n = n.parentNode;
+    return n.closest ? n.closest('table') : null;
+  }
+  function proSelCells(tb) {
+    const s = window.getSelection();
+    if (!s.rangeCount || !tb) return [];
+    const r = s.getRangeAt(0);
+    return [...tb.querySelectorAll('td,th')].filter(c => r.intersectsNode(c));
+  }
+  function proApplyHF() {
+    page.querySelectorAll('.pro-hf, .pro-pf').forEach(el => el.remove());
+    const cfg = readJSON('hydrogen.hf.' + docId, null);
+    if (!cfg || (!cfg.h && !cfg.f && !cfg.nums)) return;
+    if (cfg.h) {
+      const d = document.createElement('div');
+      d.className = 'pro-hf';
+      d.contentEditable = 'false';
+      d.textContent = cfg.h;
+      page.prepend(d);
+    }
+    if (cfg.f || cfg.nums) {
+      const d = document.createElement('div');
+      d.className = 'pro-pf';
+      d.contentEditable = 'false';
+      d.innerHTML = escapeHtml(cfg.f || '') + (cfg.nums ? '<span class="pro-pf-num"></span>' : '');
+      page.appendChild(d);
+      proUpdateNums();
+    }
+  }
+  function proUpdateNums() {
+    const el = page.querySelector('.pro-pf-num');
+    if (!el || !pageCount) return;
+    el.textContent = (el.previousSibling && el.previousSibling.textContent ? ' — ' : '') + 'Page ' + (currentPageIndex() + 1) + ' sur ' + pageCount;
+  }
+  function proApplyWm() {
+    page.querySelectorAll('.pro-wm').forEach(el => el.remove());
+    const t = readJSON('hydrogen.wm.' + docId, '');
+    if (!t) return;
+    const d = document.createElement('div');
+    d.className = 'pro-wm';
+    d.contentEditable = 'false';
+    d.textContent = t;
+    page.appendChild(d);
+  }
+  function proSetPrintOrient(land) {
+    let st = document.getElementById('proPrintOrient');
+    if (!land) { if (st) st.remove(); return; }
+    if (!st) { st = document.createElement('style'); st.id = 'proPrintOrient'; document.head.appendChild(st); }
+    st.textContent = '@media print { @page { size: A4 landscape; } }';
+  }
+  const PRO_TPL = {
+    'CV': '<h1 style="text-align:center">Prénom NOM</h1><p style="text-align:center">Ville · Téléphone · E-mail</p><h2>Expériences professionnelles</h2><p><b>Poste — Entreprise</b> (2022 – aujourd\u2019hui)<br>· Réalisation majeure<br>· Réalisation majeure</p><h2>Formation</h2><p><b>Diplôme</b> — Établissement (année)</p><h2>Compétences</h2><p>Compétence 1 · Compétence 2 · Compétence 3 · Langues · Outils</p>',
+    'Lettre de motivation': '<p style="text-align:right">Ville, le ' + new Date().toLocaleDateString('fr-FR') + '</p><p>Nom du destinataire<br>Entreprise<br>Adresse</p><p><b>Objet : Candidature au poste de …</b></p><p>Madame, Monsieur,</p><p>Para 1 : qui vous êtes et pourquoi vous écrivez.</p><p>Para 2 : ce que vous apportez (expériences, compétences chiffrées).</p><p>Para 3 : proposition d\u2019entretien et formule de politesse.</p><p>Veuillez agréer, Madame, Monsieur, l\u2019expression de mes salutations distinguées.</p><p style="text-align:right">Prénom NOM</p>',
+    'Facture': '<h1 style="text-align:center">FACTURE</h1><p>Émetteur : … · Client : … · N° : … · Date : …</p><table><tbody><tr><th>Désignation</th><th>Qté</th><th>P.U.</th><th>Total</th></tr><tr><td><br></td><td><br></td><td><br></td><td><br></td></tr><tr><td><br></td><td><br></td><td><br></td><td><br></td></tr><tr><td colspan="3" style="text-align:right"><b>Total</b></td><td><br></td></tr></tbody></table><p>TVA non applicable, art. 293 B du CGI. Paiement à 30 jours.</p>',
+    'PV de réunion': '<h1 style="text-align:center">Procès-verbal de réunion</h1><p>Date : … · Lieu : … · Participants : …</p><h2>Ordre du jour</h2><ol><li>Point 1</li><li>Point 2</li></ol><h2>Décisions</h2><ul><li>…</li></ul><h2>Actions</h2><table><tbody><tr><th>Action</th><th>Responsable</th><th>Échéance</th></tr><tr><td><br></td><td><br></td><td><br></td></tr></tbody></table>',
+    'Rapport': '<h1>Titre du rapport</h1><p class="pro-meta">Auteur · Date</p><h2>1. Résumé exécutif</h2><p>…</p><h2>2. Contexte et objectifs</h2><p>…</p><h2>3. Analyse</h2><p>…</p><h2>4. Recommandations</h2><ol><li>…</li></ol><h2>5. Conclusion</h2><p>…</p>',
+    'Compte rendu': '<h1>Compte rendu — …</h1><p>Date : … · Rédigé par : …</p><h2>Points abordés</h2><ul><li>…</li></ul><h2>Prochaines étapes</h2><ul><li>…</li></ul>'
+  };
+  let proRecog = null;
+  const PRO30 = {
+    hf() {
+      const cur = readJSON('hydrogen.hf.' + docId, { h: '', f: '', nums: false });
+      askInput('En-tête et pied de page', [
+        { key: 'h', label: 'Texte en-tête (vide = aucun)', value: cur.h || '' },
+        { key: 'f', label: 'Texte pied de page (vide = aucun)', value: cur.f || '' }
+      ]).then(r => {
+        if (!r) return;
+        dmPick('Numéroter les pages dans le pied de page ?', [{ label: 'Oui (Page X sur Y)', value: '1' }, { label: 'Non', value: '0' }]).then(n => {
+          if (n === null) return;
+          try { localStorage.setItem('hydrogen.hf.' + docId, JSON.stringify({ h: r.h, f: r.f, nums: n === '1' })); } catch (e) {}
+          proApplyHF();
+          toast('En-tête / pied de page appliqués.');
+        });
+      });
+    },
+    pbreak() { proInsertHTML('<hr class="pro-break">'); toast('Saut de page inséré.'); },
+    fn() {
+      askInput('Note de bas de page', [{ key: 't', label: 'Texte de la note' }]).then(r => {
+        if (!r || !r.t) return;
+        const n = page.querySelectorAll('sup.pfn').length + 1;
+        proInsertHTML('<sup class="pfn">[' + n + ']</sup>');
+        if (!page.querySelector('.pro-notes')) page.insertAdjacentHTML('beforeend', '<div class="pro-notes"><b>Notes de bas de page</b></div>');
+        page.querySelector('.pro-notes').insertAdjacentHTML('beforeend', '<p>' + n + '. ' + escapeHtml(r.t) + '</p>');
+        scheduleSave();
+      });
+    },
+    wm() {
+      dmPick('Filigrane', [{ label: 'Aucun', value: '' }, { label: 'CONFIDENTIEL', value: 'CONFIDENTIEL' }, { label: 'BROUILLON', value: 'BROUILLON' }, { label: 'COPIE', value: 'COPIE' }, { label: 'Texte personnalisé…', value: '_' }]).then(v => {
+        if (v === null) return;
+        const done = t => { try { localStorage.setItem('hydrogen.wm.' + docId, JSON.stringify(t || '')); } catch (e) {} proApplyWm(); };
+        if (v === '_') askInput('Filigrane personnalisé', [{ key: 't', label: 'Texte du filigrane' }]).then(r => done(r && r.t));
+        else done(v);
+      });
+    },
+    cols() {
+      dmPick('Colonnes', [{ label: 'Une colonne', value: '' }, { label: 'Deux colonnes', value: 'cols2' }, { label: 'Trois colonnes', value: 'cols3' }]).then(v => {
+        if (v === null) return;
+        page.classList.remove('cols2', 'cols3');
+        if (v) page.classList.add(v);
+        scheduleSave();
+        refreshPagesDebounced();
+      });
+    },
+    pborder() {
+      dmPick('Bordure de page', [{ label: 'Aucune', value: '' }, { label: 'Fine', value: 'pborder-fine' }, { label: 'Double', value: 'pborder-double' }, { label: 'Colorée', value: 'pborder-color' }]).then(v => {
+        if (v === null) return;
+        page.classList.remove('pborder-fine', 'pborder-double', 'pborder-color');
+        if (v) page.classList.add(v);
+        scheduleSave();
+      });
+    },
+    orient() {
+      dmPick('Orientation', [{ label: 'Portrait (A4)', value: 'p' }, { label: 'Paysage (A4)', value: 'l' }]).then(v => {
+        if (v === null) return;
+        document.body.classList.toggle('landscape', v === 'l');
+        PAGE_H = v === 'l' ? 794 : 1123;
+        proSetPrintOrient(v === 'l');
+        refreshPagesDebounced();
+        toast(v === 'l' ? 'Paysage activé.' : 'Portrait activé.');
+      });
+    },
+    book() {
+      const back = document.createElement('div');
+      back.className = 'modal-backdrop open';
+      const box = document.createElement('div');
+      box.className = 'modal';
+      box.style.maxWidth = '1100px';
+      box.innerHTML = '<h3>Aperçu deux pages</h3>';
+      const wrap = document.createElement('div');
+      wrap.className = 'book-wrap';
+      const bk = document.createElement('div');
+      bk.className = 'book-pages';
+      bk.innerHTML = page.innerHTML;
+      bk.style.zoom = '0.5';
+      wrap.appendChild(bk);
+      box.appendChild(wrap);
+      const foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px';
+      const cb = document.createElement('button');
+      cb.className = 'btn';
+      cb.textContent = 'Fermer';
+      cb.onclick = () => back.remove();
+      foot.appendChild(cb);
+      box.appendChild(foot);
+      back.appendChild(box);
+      document.body.appendChild(back);
+      back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+    },
+    check() { proInsertHTML('<ul class="pro-check"><li><span class="ck" contenteditable="false">◻</span> Nouvelle tâche</li></ul>'); },
+    multilist() { proInsertHTML('<ol><li>Niveau 1<ol><li>Niveau 2<ol><li>Niveau 3</li></ol></li></ol></li></ol>'); },
+    spacing() {
+      dmPick('Espacement des paragraphes', [{ label: 'Aucun (0 px)', value: '0' }, { label: 'Réduit (4 px)', value: '4' }, { label: 'Normal (8 px)', value: '8' }, { label: 'Aéré (16 px)', value: '16' }, { label: 'Très aéré (24 px)', value: '24' }]).then(v => {
+        if (v === null) return;
+        const sel = window.getSelection();
+        let blocks = [...page.querySelectorAll('p,h1,h2,h3,ul,ol,table')];
+        if (sel.rangeCount && !sel.isCollapsed) blocks = blocks.filter(b => sel.getRangeAt(0).intersectsNode(b));
+        blocks.forEach(b => { b.style.marginBottom = v + 'px'; });
+        scheduleSave();
+        toast('Espacement appliqué (' + blocks.length + ' éléments).');
+      });
+    },
+    tab() { proInsertHTML('<span style="white-space:pre">\t</span>'); },
+    tabsize() {
+      dmPick('Largeur de tabulation', ['2', '4', '6', '8'].map(v => ({ label: v + ' caractères', value: v }))).then(v => {
+        if (!v) return;
+        page.style.tabSize = v;
+        scheduleSave();
+      });
+    },
+    bm() {
+      askInput('Nouveau signet', [{ key: 't', label: 'Nom du signet' }]).then(r => {
+        if (!r || !r.t) return;
+        proInsertHTML('<a class="pro-bm" id="bm-' + Date.now().toString(36) + '">' + escapeHtml(r.t) + '</a>');
+      });
+    },
+    ref() {
+      const bms = [...page.querySelectorAll('a.pro-bm')];
+      if (!bms.length) { toast('Aucun signet dans ce document. Crée-en un d\u2019abord.'); return; }
+      dmPick('Renvoi vers quel signet ?', bms.map(b => ({ label: b.textContent, value: b.id }))).then(id => {
+        if (!id) return;
+        const lbl = bms.find(b => b.id === id).textContent;
+        proInsertHTML('<a href="#' + id + '">' + escapeHtml(lbl) + '</a>');
+      });
+    },
+    symbols() {
+      const chars = ['©','®','™','€','£','¥','¢','§','¶','†','‡','•','·','°','…','«','»','½','¼','¾','⅓','⅔','‰','→','←','↔','⇒','⇐','±','×','÷','≠','≈','≤','≥','∞','µ','α','β','π','Ω','√','∑','★','☆','✓','✗','☐','☑','♠','♥','♦','♣'];
+      const back = document.createElement('div');
+      back.className = 'modal-backdrop open';
+      const box = document.createElement('div');
+      box.className = 'modal';
+      box.innerHTML = '<h3>Caractères spéciaux</h3>';
+      const g = document.createElement('div');
+      g.className = 'sym-grid';
+      chars.forEach(ch => {
+        const b = document.createElement('button');
+        b.textContent = ch;
+        b.onclick = () => { proInsertHTML(escapeHtml(ch)); back.remove(); };
+        g.appendChild(b);
+      });
+      box.appendChild(g);
+      const foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px';
+      const cb = document.createElement('button');
+      cb.className = 'btn';
+      cb.textContent = 'Fermer';
+      cb.onclick = () => back.remove();
+      foot.appendChild(cb);
+      box.appendChild(foot);
+      back.appendChild(box);
+      document.body.appendChild(back);
+      back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+    },
+    dictate() {
+      const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SR) { toast('La dictée n\u2019est pas disponible dans ce navigateur.'); return; }
+      if (proRecog) { proRecog.stop(); proRecog = null; toast('Dictée arrêtée.'); return; }
+      const r = new SR();
+      r.lang = 'fr-FR';
+      r.continuous = true;
+      r.interimResults = false;
+      r.onresult = ev => {
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          if (ev.results[i].isFinal) proInsertHTML(escapeHtml(ev.results[i][0].transcript.trim()) + ' ');
+        }
+      };
+      r.onend = () => { proRecog = null; };
+      r.start();
+      proRecog = r;
+      toast('Dictée activée — parle, puis relance pour arrêter.');
+    },
+    tts() {
+      dmPick('Lecture à voix haute', [{ label: 'Lire tout le document', value: 'all' }, { label: 'Lire la sélection', value: 'sel' }, { label: 'Arrêter la lecture', value: 'stop' }]).then(v => {
+        if (!v) return;
+        try { speechSynthesis.cancel(); } catch (e) {}
+        if (v === 'stop') return;
+        const s = window.getSelection();
+        const txt = v === 'sel' && s.rangeCount ? s.toString() : page.innerText;
+        if (!txt.trim()) { toast('Rien à lire.'); return; }
+        const u = new SpeechSynthesisUtterance(txt);
+        u.lang = 'fr-FR';
+        speechSynthesis.speak(u);
+      });
+    },
+    tmerge() {
+      const tb = proCurTable();
+      if (!tb) { toast('Place le curseur dans un tableau.'); return; }
+      const cells = proSelCells(tb);
+      const row = cells.length ? cells[0].parentNode : null;
+      if (cells.length < 2 || !row || !cells.every(c => c.parentNode === row)) { toast('Sélectionne plusieurs cellules de la même ligne.'); return; }
+      cells[0].colSpan = cells.reduce((a, c) => a + (c.colSpan || 1), 0);
+      cells.slice(1).forEach(c => { if (c.innerHTML.replace(/<br\s*\/?>/, '').trim()) cells[0].innerHTML += c.innerHTML; c.remove(); });
+      scheduleSave();
+      toast('Cellules fusionnées.');
+    },
+    tsplit() {
+      const tb = proCurTable();
+      const cells = proSelCells(tb);
+      if (!cells.length) { toast('Place le curseur dans une cellule fusionnée.'); return; }
+      cells.forEach(c => {
+        while ((c.colSpan || 1) > 1) {
+          c.colSpan--;
+          const n = document.createElement(c.tagName);
+          n.innerHTML = '<br>';
+          c.after(n);
+        }
+      });
+      scheduleSave();
+      toast('Cellule divisée.');
+    },
+    tsort() {
+      const tb = proCurTable();
+      if (!tb) { toast('Place le curseur dans un tableau.'); return; }
+      const cell = proSelCells(tb)[0] || (window.getSelection().anchorNode && (function (n) { return n.nodeType === 3 ? n.parentNode : n; })(window.getSelection().anchorNode).closest('td,th'));
+      if (!cell) { toast('Place le curseur dans la colonne à trier.'); return; }
+      const idx = [...cell.parentNode.children].indexOf(cell);
+      const body = tb.tBodies[0] || tb;
+      const rows = [...body.querySelectorAll('tr')].filter(tr => !tr.querySelector('th'));
+      dmPick('Trier par cette colonne', [{ label: 'Croissant', value: '1' }, { label: 'Décroissant', value: '-1' }]).then(d => {
+        if (!d) return;
+        rows.sort((a, b) => {
+          const x = (a.children[idx] ? a.children[idx].innerText : '').trim();
+          const y = (b.children[idx] ? b.children[idx].innerText : '').trim();
+          const nx = parseFloat(x.replace(',', '.')), ny = parseFloat(y.replace(',', '.'));
+          const cmp = (!isNaN(nx) && !isNaN(ny)) ? nx - ny : x.localeCompare(y, 'fr');
+          return cmp * d;
+        });
+        rows.forEach(tr => body.appendChild(tr));
+        scheduleSave();
+        toast('Tableau trié.');
+      });
+    },
+    tsum() {
+      const tb = proCurTable();
+      if (!tb) { toast('Place le curseur dans un tableau.'); return; }
+      const cell = window.getSelection().anchorNode && (function (n) { return n.nodeType === 3 ? n.parentNode : n; })(window.getSelection().anchorNode).closest('td,th');
+      if (!cell) { toast('Place le curseur dans la cellule de total.'); return; }
+      const idx = [...cell.parentNode.children].indexOf(cell);
+      const body = tb.tBodies[0] || tb;
+      const nums = [...body.querySelectorAll('tr')].flatMap(tr => {
+        const c = tr.children[idx];
+        if (!c || c === cell) return [];
+        const v = parseFloat((c.innerText || '').replace(',', '.').replace(/[^\d.-]/g, ''));
+        return isNaN(v) ? [] : [v];
+      });
+      if (!nums.length) { toast('Aucun nombre trouvé au-dessus dans cette colonne.'); return; }
+      dmPick('Calcul', [{ label: 'Somme (' + nums.reduce((a, b) => a + b, 0) + ')', value: 'sum' }, { label: 'Moyenne (' + (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2) + ')', value: 'avg' }]).then(m => {
+        if (!m) return;
+        const val = m === 'sum' ? nums.reduce((a, b) => a + b, 0) : (nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(2);
+        restoreRange();
+        document.execCommand('insertText', false, String(val).replace('.', ','));
+        scheduleSave();
+      });
+    },
+    tzebra() {
+      const tb = proCurTable();
+      if (!tb) { toast('Place le curseur dans un tableau.'); return; }
+      dmPick('Tableau', [{ label: 'Activer le zébrage', value: 'z' }, { label: 'Désactiver le zébrage', value: 'z0' }, { label: 'Répéter la 1re ligne en haut de chaque page (impression)', value: 'h' }]).then(v => {
+        if (v === 'z') tb.classList.add('zebra');
+        else if (v === 'z0') tb.classList.remove('zebra');
+        else if (v === 'h') {
+          const first = tb.querySelector('tr');
+          if (first && !tb.tHead) {
+            const th = document.createElement('thead');
+            th.appendChild(first);
+            tb.prepend(th);
+          }
+        }
+        scheduleSave();
+      });
+    },
+    trash() {
+      const trash = readJSON('hydrogen.trash', []);
+      if (!trash.length) { toast('La corbeille est vide.'); return; }
+      dmPick('Corbeille (' + trash.length + ')', trash.map((t, i) => ({ label: t.title + ' — Restaurer', value: 'r:' + i })).concat(trash.map((t, i) => ({ label: t.title + ' — Supprimer définitivement', value: 'd:' + i })))).then(v => {
+        if (!v) return;
+        const act = v.slice(0, 1), i = +v.slice(2);
+        const trash2 = readJSON('hydrogen.trash', []);
+        const item = trash2[i];
+        if (!item) return;
+        if (act === 'r') {
+          const docs = readDocs();
+          docs[item.id] = { html: item.html, title: item.title, font: item.font || '', size: item.size || '', ts: Date.now(), created: item.at, opened: item.at };
+          try { localStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch (e) {}
+          trash2.splice(i, 1);
+          try { localStorage.setItem('hydrogen.trash', JSON.stringify(trash2)); } catch (e) {}
+          if (typeof renderHome === 'function') renderHome();
+          toast('Document restauré.');
+        } else {
+          trash2.splice(i, 1);
+          try { localStorage.setItem('hydrogen.trash', JSON.stringify(trash2)); } catch (e) {}
+          toast('Supprimé définitivement.');
+        }
+      });
+    },
+    backup() {
+      const data = { v: 1, at: Date.now(), docs: readDocs(), recents: readJSON(RECENTS_KEY, []), userTpl: readJSON('hydrogen.userTpl', []) };
+      try { data.meta = JSON.parse(localStorage.getItem('hydrogen.meta') || '{}'); } catch (e) {}
+      const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'hydrogen-sauvegarde.json';
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      toast('Sauvegarde complète téléchargée.');
+    },
+    restore() {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = '.json';
+      inp.onchange = () => {
+        const f = inp.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const d = JSON.parse(rd.result);
+            if (!d.docs) { toast('Fichier de sauvegarde invalide.'); return; }
+            dmPick('Restaurer la sauvegarde', [{ label: 'Remplacer tout (recommandé)', value: 'rep' }, { label: 'Fusionner avec l\u2019existant', value: 'mrg' }]).then(m => {
+              if (!m) return;
+              const docs = m === 'rep' ? d.docs : Object.assign(readDocs(), d.docs);
+              localStorage.setItem(STORE_KEY, JSON.stringify(docs));
+              if (d.recents) localStorage.setItem(RECENTS_KEY, JSON.stringify(d.recents));
+              if (d.userTpl) localStorage.setItem('hydrogen.userTpl', JSON.stringify(d.userTpl));
+              if (d.meta) localStorage.setItem('hydrogen.meta', JSON.stringify(d.meta));
+              location.reload();
+            });
+          } catch (e) { toast('Fichier illisible.'); }
+        };
+        rd.readAsText(f);
+      };
+      inp.click();
+    },
+    dmeta() {
+      const cur = readJSON('hydrogen.dmeta.' + docId, {});
+      askInput('Métadonnées du document', [
+        { key: 'a', label: 'Auteur', value: cur.a || '' },
+        { key: 's', label: 'Sujet', value: cur.s || '' },
+        { key: 'k', label: 'Mots-clés (séparés par des virgules)', value: cur.k || '' }
+      ]).then(r => {
+        if (!r) return;
+        try { localStorage.setItem('hydrogen.dmeta.' + docId, JSON.stringify(r)); } catch (e) {}
+        toast('Métadonnées enregistrées.');
+      });
+    },
+    palette() {
+      const back = document.createElement('div');
+      back.className = 'modal-backdrop open';
+      const box = document.createElement('div');
+      box.className = 'modal';
+      const all = [];
+      Object.keys(MENUS).forEach(mk => MENUS[mk].forEach(it => { if (it !== '-') all.push({ label: it[0], act: it[1], menu: mk }); }));
+      box.innerHTML = '<h3>Palette de commandes</h3><input class="pal-input" placeholder="Tape une commande…"><div class="pal-list"></div>';
+      const input = box.querySelector('.pal-input');
+      const list = box.querySelector('.pal-list');
+      let sel = 0, shown = all;
+      const render = () => {
+        list.innerHTML = '';
+        shown.forEach((it, i) => {
+          const b = document.createElement('button');
+          b.className = 'pal-item' + (i === sel ? ' sel' : '');
+          b.innerHTML = '<span>' + escapeHtml(it.label) + '</span><small>' + it.menu + '</small>';
+          b.onclick = () => { back.remove(); runMenu(it.act); };
+          list.appendChild(b);
+        });
+      };
+      input.addEventListener('input', () => {
+        const q = input.value.toLowerCase();
+        shown = all.filter(it => it.label.toLowerCase().includes(q));
+        sel = 0;
+        render();
+      });
+      input.addEventListener('keydown', e => {
+        if (e.key === 'ArrowDown') { sel = Math.min(shown.length - 1, sel + 1); render(); e.preventDefault(); }
+        if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); render(); e.preventDefault(); }
+        if (e.key === 'Enter' && shown[sel]) { back.remove(); runMenu(shown[sel].act); }
+        if (e.key === 'Escape') back.remove();
+      });
+      back.appendChild(box);
+      document.body.appendChild(back);
+      back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+      render();
+      input.focus();
+    },
+    stats2() {
+      const txt = page.innerText || '';
+      const words = (txt.trim().match(/\S+/g) || []).length;
+      const sentences = (txt.match(/[.!?]+(\s|$)/g) || []).length || 1;
+      const paras = page.querySelectorAll('p,h1,h2,h3,li').length;
+      const min = Math.max(1, Math.round(words / 200));
+      const avg = words / sentences;
+      const back = document.createElement('div');
+      back.className = 'modal-backdrop open';
+      const box = document.createElement('div');
+      box.className = 'modal';
+      box.innerHTML = '<h3>Statistiques détaillées</h3><div class="stat-grid">'
+        + '<div><b>' + words + '</b>mots</div><div><b>' + txt.length + '</b>caractères</div>'
+        + '<div><b>' + sentences + '</b>phrases</div><div><b>' + paras + '</b>paragraphes</div>'
+        + '<div><b>' + min + ' min</b>temps de lecture</div><div><b>' + avg.toFixed(1) + '</b>mots / phrase</div>'
+        + '</div>';
+      const foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px';
+      const cb = document.createElement('button');
+      cb.className = 'btn';
+      cb.textContent = 'Fermer';
+      cb.onclick = () => back.remove();
+      foot.appendChild(cb);
+      box.appendChild(foot);
+      back.appendChild(box);
+      document.body.appendChild(back);
+      back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+    },
+    protpl() {
+      dmPick('Modèles pro', Object.keys(PRO_TPL).map(k => ({ label: k, value: k }))).then(k => {
+        if (!k) return;
+        dmNewDoc(k, PRO_TPL[k]);
+        toast('Modèle « ' + k + ' » créé.');
+      });
+    },
+    sig() {
+      dmPick('Zone de signature', [{ label: 'Ligne de signature', value: 'l' }, { label: 'Insérer une image de signature', value: 'i' }]).then(v => {
+        if (v === 'l') proInsertHTML('<div class="pro-sig"><div class="pro-sig-line"></div><small>Nom et signature · Date</small></div>');
+        else if (v === 'i') {
+          const inp = document.createElement('input');
+          inp.type = 'file';
+          inp.accept = 'image/*';
+          inp.onchange = () => {
+            const f = inp.files[0];
+            if (!f) return;
+            const rd = new FileReader();
+            rd.onload = () => proInsertHTML('<div class="pro-sig"><img class="pro-sigimg" src="' + rd.result + '"><small>Signature</small></div>');
+            rd.readAsDataURL(f);
+          };
+          inp.click();
+        }
+      });
+    },
+    typo() {
+      const on = localStorage.getItem('hydrogen.typo') === '1';
+      localStorage.setItem('hydrogen.typo', on ? '0' : '1');
+      toast('Typographie et correction automatiques ' + (on ? 'désactivées.' : 'activées (guillemets « », apostrophes, majuscules).'));
+    }
+  };
+  window.PRO30 = PRO30;
+  page.addEventListener('click', e => {
+    const ck = e.target.closest ? e.target.closest('.ck') : null;
+    if (!ck) return;
+    e.preventDefault();
+    const li = ck.closest('li');
+    const done = ck.textContent === '◼';
+    ck.textContent = done ? '◻' : '◼';
+    if (li) li.classList.toggle('done', !done);
+    scheduleSave();
+  });
+  page.addEventListener('input', () => {
+    if (localStorage.getItem('hydrogen.typo') !== '1') return;
+    try {
+      const s = window.getSelection();
+      if (!s.rangeCount || !s.isCollapsed) return;
+      const n = s.anchorNode;
+      if (!n || n.nodeType !== 3 || !n.data) return;
+      const i = s.anchorOffset;
+      const ch = n.data[i - 1];
+      if (ch !== '"' && ch !== "'" && ch !== '\u2019') return;
+      let repl = '';
+      if (ch === '"') {
+        const open = (n.data.slice(0, i - 1).match(/«/g) || []).length;
+        repl = open % 2 ? '»' : '«';
+      } else {
+        repl = '\u2019';
+      }
+      const r = document.createRange();
+      r.setStart(n, i - 1);
+      r.setEnd(n, i);
+      r.deleteContents();
+      r.insertNode(document.createTextNode(repl));
+      const sr = document.getSelection();
+      sr.removeAllRanges();
+      const r2 = document.createRange();
+      r2.setStart(n, i);
+      r2.collapse(true);
+      sr.addRange(r2);
+    } catch (e) {}
+  });
+  canvas.addEventListener('scroll', proUpdateNums);
+  const _refreshPagesPro = refreshPages;
+  refreshPages = function () { _refreshPagesPro(); proUpdateNums(); };
+  const _dmNewDocPro = dmNewDoc;
+  dmNewDoc = function (t, h) { _dmNewDocPro(t, h); proApplyHF(); proApplyWm(); };
+  try {
+    const tr = readJSON('hydrogen.trash', []).filter(t => Date.now() - t.at < 30 * 24 * 3600 * 1000);
+    localStorage.setItem('hydrogen.trash', JSON.stringify(tr));
+  } catch (e) {}
+  requestAnimationFrame(() => { proApplyHF(); proApplyWm(); });
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'P' || e.key === 'p')) {
+      e.preventDefault();
+      PRO30.palette();
+    }
+    if (e.altKey && e.ctrlKey && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      PRO30.palette();
+    }
+  });
+
   const _runMenu = runMenu;
   runMenu = function (a) {
     if (typeof a === 'string' && (a.indexOf('dm:') === 0 || a.indexOf('tpl:') === 0)) {
       const parts = a.split(':');
       const k = parts[0] === 'dm' ? parts[1] : 'tpl';
+      if (k !== 'tpl' && window.PRO30 && window.PRO30[k]) { window.PRO30[k](); return; }
       if (k === 'rev') dmRev();
       else if (k === 'focus') dmFocus();
       else if (k === 'spell') { dmState.spell = !dmState.spell; dmApplyState(); toast('Correcteur orthographique ' + (dmState.spell ? 'activé' : 'désactivé') + '.'); }
@@ -4239,6 +4852,10 @@
   MENUS.format.push('-', ['Police', '#fontBtn'], ['Taille du texte', 'dm:size'], ['Interligne', 'dm:lh'], ['Casse', 'dm:case'], ['Surligner', '#hlBtn']);
   MENUS.tools.push('-', ['Objectif de mots', 'dm:goal'], ['Jeux de styles', 'dm:styles'], ['Raccourcis clavier', 'dm:keys']);
   MENUS.tools.push('-', ['Dupliquer le document', '#dmDuplicate'], ['Fusionner un document', '#dmMerge'], ['Scinder au curseur', '#dmSplit'], ['Enregistrer comme modèle', '#dmTemplate'], ['Supprimer un modèle', 'dm:delTpl'], '-', ['Historique des versions', 'dm:hist'], ['Informations du document', 'dm:info']);
+  MENUS.insert.push('-', ['Saut de page', 'dm:pbreak'], ['Note de bas de page', 'dm:fn'], ['Case à cocher (checklist)', 'dm:check'], ['Liste à plusieurs niveaux', 'dm:multilist'], ['Signet', 'dm:bm'], ['Renvoi interne', 'dm:ref'], ['Caractères spéciaux', 'dm:symbols'], ['Zone de signature', 'dm:sig'], ['Tabulation', 'dm:tab']);
+  MENUS.format.push('-', ['Colonnes', 'dm:cols'], ['Bordure de page', 'dm:pborder'], ['Espacement des paragraphes', 'dm:spacing'], ['Largeur de tabulation', 'dm:tabsize'], '-', ['Tableau : fusionner les cellules', 'dm:tmerge'], ['Tableau : diviser les cellules', 'dm:tsplit'], ['Tableau : trier', 'dm:tsort'], ['Tableau : somme / moyenne', 'dm:tsum'], ['Tableau : zébrage & en-tête', 'dm:tzebra']);
+  MENUS.view.push('-', ['Orientation (portrait / paysage)', 'dm:orient'], ['Filigrane', 'dm:wm'], ['En-tête et pied de page', 'dm:hf'], ['Aperçu deux pages', 'dm:book']);
+  MENUS.tools.push('-', ['Corbeille', 'dm:trash'], ['Sauvegarde complète', 'dm:backup'], ['Restaurer une sauvegarde', 'dm:restore'], ['Métadonnées du document', 'dm:dmeta'], '-', ['Palette de commandes', 'dm:palette'], ['Statistiques détaillées', 'dm:stats2'], ['Dictée vocale', 'dm:dictate'], ['Lecture à voix haute', 'dm:tts'], ['Typographie automatique', 'dm:typo'], ['Modèles pro', 'dm:protpl']);
   const TOOLS_BASE = MENUS.tools.slice();
   const _openMenu = openMenu;
   openMenu = function (b) {
@@ -4394,6 +5011,12 @@
             }
             else if (a === 'del') {
               const docs2 = readDocs();
+              const delDoc = docs2[d.id];
+              if (delDoc) {
+                const trash = readJSON('hydrogen.trash', []);
+                trash.unshift({ id: d.id, title: delDoc.title || 'Sans titre', html: delDoc.html || '', font: delDoc.font || '', size: delDoc.size || '', at: Date.now() });
+                try { localStorage.setItem('hydrogen.trash', JSON.stringify(trash.slice(0, 60))); } catch (err) {}
+              }
               delete docs2[d.id];
               try { localStorage.setItem(STORE_KEY, JSON.stringify(docs2)); } catch (err) {}
               const m = readMeta();
