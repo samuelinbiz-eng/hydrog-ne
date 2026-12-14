@@ -172,6 +172,13 @@
     flex-shrink: 0;
   }
   .send-btn:disabled { opacity: .5; cursor: default; }
+  @keyframes sendUp {
+    0% { transform: translateY(0) scale(1); opacity: 1; }
+    55% { transform: translateY(-16px) scale(.7); opacity: 0; }
+    56% { transform: translateY(14px) scale(.7); opacity: 0; }
+    100% { transform: translateY(0) scale(1); opacity: 1; }
+  }
+  .send-btn.sending svg { animation: sendUp .55s ease; }
   .send-btn svg { width: 15px; height: 15px; }
   .btn.icon-only { padding: 7px; }
 
@@ -850,9 +857,9 @@
   .dot-live { background: #2fb36d; box-shadow: 0 0 0 3px rgba(47,179,109,.18); }
   .chat-answer { padding: 16px; font-size: 13.5px; }
   .chat-input { padding: 12px; border-top: 1px solid var(--border); }
-  .input-capsule { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 5px 5px 6px; transition: border-color .12s ease, box-shadow .12s ease; }
+  .chat .input-capsule { background: transparent; border: 1px solid var(--border); border-radius: 999px; padding: 5px 5px 5px 6px; transition: border-color .12s ease, box-shadow .12s ease; }
   .input-capsule:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .input-capsule textarea { height: 52px; padding: 13px 4px 13px 14px; outline: none !important; }
+  .input-capsule textarea { height: 52px; padding: 13px 4px 13px 14px; outline: none !important; font-size: 12px; }
   .send-btn { border-radius: 50%; }
   .msg { border-radius: 12px; }
   .action-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 7px 7px 7px 12px; }
@@ -939,8 +946,8 @@
 
   @media (min-width: 1025px) {
     #chatClose { display: none; }
-    .chat { position: fixed; top: 170px; bottom: 44px; left: 0; right: auto; width: 320px; height: auto; border-radius: 0; border: none; box-shadow: none; background: var(--chat-bg); }
-    body.chat-open .pages-bar { left: 334px; }
+    .chat { position: fixed; top: 170px; bottom: 44px; left: 14px; right: auto; width: 320px; height: auto; border-radius: 0; border: none; box-shadow: none; background: var(--chat-bg); }
+    body.chat-open .pages-bar { left: 348px; }
   }
 
   /* ---------- Boutons capsule ---------- */
@@ -1066,7 +1073,7 @@
       <div class="input-capsule">
         <textarea id="chatText" placeholder="Écris à l'assistant… (Entrée pour envoyer)"></textarea>
         <button class="send-btn" id="chatSend" title="Envoyer">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
         </button>
       </div>
     </div>
@@ -1375,7 +1382,7 @@
   <div class="mini-input">
     <textarea id="miniText" placeholder="Que modifier ? (Entrée pour envoyer)"></textarea>
     <button class="send-btn" id="miniSend" title="Envoyer">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="20" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
     </button>
   </div>
 </div>
@@ -2990,9 +2997,18 @@
     return (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
   }
 
+  function animateSendBtn(btn) {
+    if (!btn) return;
+    btn.classList.remove('sending');
+    void btn.offsetWidth;
+    btn.classList.add('sending');
+    setTimeout(() => btn.classList.remove('sending'), 600);
+  }
+
   async function sendChat() {
     const text = chatText.value.trim();
     if (!text || chatBusy) return;
+    animateSendBtn(document.getElementById('chatSend'));
     if (!aiCfg.key) {
       openSettings();
       setAnswerStatus("Connecte d'abord une clé API pour activer l'assistant.");
@@ -3271,7 +3287,7 @@
     }
   }
 
-  document.getElementById('miniSend').addEventListener('click', sendMini);
+  document.getElementById('miniSend').addEventListener('click', () => { animateSendBtn(document.getElementById('miniSend')); sendMini(); });
   document.getElementById('miniClose').addEventListener('click', hideMiniChat);
   miniText.addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) {
