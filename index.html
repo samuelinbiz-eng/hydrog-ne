@@ -2663,7 +2663,12 @@
       '{"action":"replace_all","text":"…"} → remplace tout le contenu du document\n' +
       '{"action":"format","cmd":"bold|italic|underline|strikethrough|subscript|superscript|justifyLeft|justifyCenter|justifyRight|justifyFull|insertUnorderedList|insertOrderedList|formatBlock:h1|formatBlock:h2|formatBlock:h3|formatBlock:p|formatBlock:blockquote","scope":"all"} → applique un formatage à tout le document (mets "scope":"selection" pour ne viser que la sélection courante)\n' +
       '{"action":"style","css":{"font-family":"Georgia","font-size":"14pt","line-height":"1.6","color":"#1c1e21","background-color":"#FFF176","text-align":"center"},"scope":"all"} → applique des styles (police, taille, interligne, couleur, surlignage, alignement) au document ou à la sélection\n' +
-      'Combine les deux si besoin : par exemple mettre un titre en gras via formatBlock:h2 puis une couleur via style. Tu peux émettre plusieurs blocs JSON dans une même réponse.\n' +
+      '{"action":"table","rows":3,"cols":4,"header":true} → insère un tableau à la position du curseur (header optionnel, false pour sans en-tête)\n' +
+      '{"action":"link","text":"texte affiché","url":"https://…"} → insère un lien cliquable (text optionnel, sinon l URL est affichée)\n' +
+      '{"action":"image","url":"https://…/image.png"} → insère une image depuis une URL publique valide\n' +
+      '{"action":"hr"} → insère une ligne de séparation horizontale\n' +
+      'Combine les actions si besoin : par exemple mettre un titre en gras via formatBlock:h2 puis une couleur via style, ou insérer un tableau puis un texte. Tu peux émettre plusieurs blocs JSON dans une même réponse.\n' +
+      'N invente jamais d URL d image : si tu n as pas d URL réelle fournie par l utilisateur, ne propose pas d image.\n' +
       'Hors de ces blocs, explique en une phrase ce que tu proposes. Utilise les modifications même quand le document est vide (par exemple pour rédiger un texte).';
   }
 
@@ -2683,6 +2688,10 @@
     if (TEXT_ACTIONS.includes(a.action)) return typeof a.text === 'string';
     if (a.action === 'format') return typeof a.cmd === 'string';
     if (a.action === 'style') return a.css && typeof a.css === 'object';
+    if (a.action === 'table') return Number.isFinite(+a.rows) && Number.isFinite(+a.cols);
+    if (a.action === 'link') return typeof a.url === 'string' && !!a.url.trim();
+    if (a.action === 'image') return typeof a.url === 'string' && !!a.url.trim();
+    if (a.action === 'hr') return true;
     return false;
   }
 
@@ -2699,6 +2708,10 @@
       if (c['text-align']) parts.push('Alignement');
       return 'Style : ' + (parts.join(', ') || 'personnalisé') + ' (' + (a.scope === 'selection' ? 'sélection' : 'document') + ')';
     }
+    if (a.action === 'table') return 'Insérer un tableau (' + Math.max(1, Math.min(30, a.rows | 0)) + '×' + Math.max(1, Math.min(10, a.cols | 0)) + ')';
+    if (a.action === 'link') return 'Insérer un lien';
+    if (a.action === 'image') return 'Insérer une image';
+    if (a.action === 'hr') return 'Insérer une séparation';
     return ({ insert: 'Insérer au curseur', append: 'Ajouter à la fin', replace_all: 'Remplacer tout le document', replace_selection: 'Remplacer la sélection' })[a.action] || a.action;
   }
 
@@ -2786,6 +2799,18 @@
     }
   }
 
+  function buildTable(rows, cols, header) {
+    rows = Math.max(1, Math.min(30, rows | 0));
+    cols = Math.max(1, Math.min(10, cols | 0));
+    let html = '<table><tbody>';
+    for (let r = 0; r < rows; r++) {
+      html += '<tr>';
+      for (let c = 0; c < cols; c++) html += (header && r === 0) ? '<th><br></th>' : '<td><br></td>';
+      html += '</tr>';
+    }
+    return html + '</tbody></table><p><br></p>';
+  }
+
   function applyAction(a) {
     const text = a.text || '';
     if (a.action === 'insert') {
@@ -2809,6 +2834,20 @@
       applyFormat(a);
     } else if (a.action === 'style') {
       applyStyle(a);
+    } else if (a.action === 'table') {
+      restoreRange();
+      document.execCommand('insertHTML', false, buildTable(+a.rows, +a.cols, a.header !== false));
+    } else if (a.action === 'link') {
+      restoreRange();
+      const url = /^https?:\/\//i.test(a.url) ? a.url : 'https://' + a.url;
+      const label = a.text || url;
+      document.execCommand('insertHTML', false, '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener">' + escapeHtml(label) + '</a>');
+    } else if (a.action === 'image') {
+      restoreRange();
+      document.execCommand('insertHTML', false, '<img src="' + escapeHtml(a.url) + '" alt="">');
+    } else if (a.action === 'hr') {
+      restoreRange();
+      document.execCommand('insertHorizontalRule', false, null);
     }
     scheduleSave();
     updateCounts();
@@ -2821,7 +2860,7 @@
       '- l\'intention réelle derrière le message, y compris ce qui est implicite\n' +
       '- les ambiguïtés éventuelles et comment tu choisis de les résoudre\n' +
       '- ce que contient le document à cet endroit et le contexte à respecter\n' +
-      '- l\'action à entreprendre, avec la commande JSON adaptée le cas échéant (insert, append, replace_all, format, style)\n' +
+      '- l\'action à entreprendre, avec la commande JSON adaptée le cas échéant (insert, append, replace_all, format, style, table, link, image, hr)\n' +
       '- le ton et le style à adopter\n' +
       'Réponds en français, en texte brut, sans te présenter et sans répondre à la demande elle-même : tu prépares seulement le terrain.';
   }
@@ -3021,6 +3060,7 @@
       'Pour proposer le passage modifié, émets un bloc ```json {"action":"replace_selection","text":"…"}.\n' +
       'Tu peux aussi utiliser {"action":"insert","text":"…"} pour insérer du texte juste après la sélection.\n' +
       'Pour reformater la sélection, utilise {"action":"format","cmd":"bold|italic|underline|strikethrough|subscript|superscript|justifyLeft|justifyCenter|justifyRight|justifyFull|insertUnorderedList|insertOrderedList|formatBlock:h1|formatBlock:h2|formatBlock:h3|formatBlock:p|formatBlock:blockquote","scope":"selection"} ou {"action":"style","css":{"font-family":"Georgia","font-size":"16pt","color":"#1c1e21","background-color":"#FFF176","text-align":"center"},"scope":"selection"}.\n' +
+      'Tu peux aussi insérer un lien {"action":"link","text":"…","url":"https://…"}, une séparation {"action":"hr"}, ou un tableau {"action":"table","rows":2,"cols":3} (insérés à la sélection).\n' +
       'Tu peux combiner plusieurs blocs JSON (par exemple reformater puis remplacer le texte).\n' +
       'Hors du bloc JSON, explique ta proposition en une phrase. Réponds en français, de façon concise.';
   }
