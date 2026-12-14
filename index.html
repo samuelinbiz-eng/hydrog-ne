@@ -311,8 +311,13 @@
     border-radius: 10px;
     cursor: pointer;
     color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 9px;
   }
+  .dl-menu button svg { width: 15px; height: 15px; color: var(--muted); flex-shrink: 0; }
   .dl-menu button:hover { background: var(--hover); }
+  .dl-menu button:hover svg { color: var(--accent); }
   .dl-menu .dl-title { font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 12px 6px; cursor: default; }
   .dl-menu .dl-title:hover { background: transparent; }
 
@@ -641,20 +646,21 @@
   /* ---------- Barre latérale des pages (flottante) ---------- */
   .pages-bar {
     position: fixed;
-    left: 8px;
-    top: 100px;
-    bottom: 16px;
-    width: 44px;
-    background: transparent;
-    display: flex;
+    left: 12px;
+    top: 96px;
+    width: 118px;
+    max-height: calc(100dvh - 120px);
+    background: var(--surface);
+    border-radius: var(--radius);
+    box-shadow: var(--pop);
+    display: none;
     flex-direction: column;
     align-items: center;
-    padding: 0;
-    z-index: 38;
-    transition: width .18s ease;
+    padding: 8px 6px;
+    z-index: 48;
     overflow: hidden;
   }
-  .pages-bar.expanded { width: 116px; }
+  .pages-bar.expanded { display: flex; }
   .pages-toggle {
     border: none;
     background: transparent;
@@ -668,8 +674,7 @@
     flex-shrink: 0;
   }
   .pages-toggle:hover { background: var(--hover); }
-  .pages-toggle svg { width: 16px; height: 16px; transition: transform .18s ease; }
-  .pages-bar.expanded .pages-toggle svg { transform: rotate(180deg); }
+  .pages-toggle svg { width: 16px; height: 16px; }
   .pages-list {
     display: none;
     flex-direction: column;
@@ -880,11 +885,14 @@
   .title-row { display: flex; align-items: center; gap: 10px; }
   .doc-title { font-size: 17px; font-weight: 500; padding: 2px 8px; margin-left: -8px; width: 280px; }
   .menubar { display: flex; gap: 2px; margin-left: -4px; }
-  .menu-btn { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 3px 9px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .menu-btn { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 3px 9px; border-radius: 6px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .menu-btn svg { width: 14px; height: 14px; color: var(--icon); flex-shrink: 0; }
   .menu-btn:hover, .menu-btn.open { background: var(--hover); }
-  .menu-pop { position: fixed; display: none; flex-direction: column; min-width: 230px; background: var(--surface); border-radius: 12px; box-shadow: var(--pop); padding: 6px; z-index: 60; }
+  .menu-pop { position: fixed; display: none; flex-direction: column; min-width: 240px; background: var(--surface); border-radius: 12px; box-shadow: var(--pop); padding: 6px; z-index: 60; }
   .menu-pop.open { display: flex; }
-  .menu-pop button { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  .menu-pop button { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
+  .menu-pop button svg { width: 15px; height: 15px; color: var(--muted); flex-shrink: 0; }
+  .menu-pop button:hover svg { color: var(--accent); }
   .menu-pop button:hover { background: var(--hover); }
   .menu-sep { height: 1px; background: var(--border); margin: 5px 4px; }
   .dl-menu { top: 56px; }
@@ -930,8 +938,8 @@
 
   @media (min-width: 1025px) {
     #chatClose { display: none; }
-    .chat { position: static; width: 340px; height: auto; border-radius: 0; flex-shrink: 0; }
-    .pages-bar { left: 356px; }
+    .chat { position: static; width: 340px; height: auto; border-radius: 0; flex-shrink: 0; order: 2; border-right: none; border-left: 1px solid var(--border); }
+    .editor-col { order: 1; }
   }
 </style>
 </head>
@@ -939,8 +947,8 @@
 <div class="app">
 
   <aside class="pages-bar" id="pagesBar">
-    <button class="pages-toggle" id="pagesToggle" title="Afficher les pages">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    <button class="pages-toggle" id="pagesToggle" title="Fermer le panneau des pages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
     <div class="pages-list" id="pagesList"></div>
   </aside>
@@ -985,12 +993,12 @@
         <span class="save-state" id="saveState">Enregistré</span>
       </div>
       <nav class="menubar">
-        <button class="menu-btn" id="btnFile">Fichier</button>
-        <button class="menu-btn" data-menu="edit">Édition</button>
-        <button class="menu-btn" data-menu="view">Affichage</button>
-        <button class="menu-btn" data-menu="insert">Insertion</button>
-        <button class="menu-btn" data-menu="format">Format</button>
-        <button class="menu-btn" data-menu="tools">Outils</button>
+        <button class="menu-btn" id="btnFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Fichier</button>
+        <button class="menu-btn" data-menu="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Édition</button>
+        <button class="menu-btn" data-menu="view"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Affichage</button>
+        <button class="menu-btn" data-menu="insert"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Insertion</button>
+        <button class="menu-btn" data-menu="format"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>Format</button>
+        <button class="menu-btn" data-menu="tools"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>Outils</button>
       </nav>
     </div>
     <div class="spacer"></div>
@@ -1002,14 +1010,14 @@
     </button>
     <div class="dl-menu" id="dlMenu">
       <span class="dl-title">Exporter vers</span>
-      <button id="dlDocx">Word (.docx)</button>
-      <button id="dlDoc">Word 97-2003 (.doc)</button>
-      <button id="dlXlsx">Excel (.xlsx)</button>
-      <button id="dlPptx">PowerPoint (.pptx)</button>
-      <button id="dlPdf">PDF (via l'impression)</button>
-      <button id="dlHtml">Page web (.html)</button>
-      <button id="dlTxt">Texte brut (.txt)</button>
-      <button id="dlMd">Markdown (.md)</button>
+      <button id="dlDocx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Word (.docx)</button>
+      <button id="dlDoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Word 97-2003 (.doc)</button>
+      <button id="dlXlsx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/></svg>Excel (.xlsx)</button>
+      <button id="dlPptx"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>PowerPoint (.pptx)</button>
+      <button id="dlPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>PDF (via l'impression)</button>
+      <button id="dlHtml"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Page web (.html)</button>
+      <button id="dlTxt"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Texte brut (.txt)</button>
+      <button id="dlMd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 15V9l3 3 3-3v6"/><path d="M17 9v6"/><path d="m14.5 12.5 2.5 2.5 2.5-2.5"/></svg>Markdown (.md)</button>
     </div>
     <div class="tb-hidden" hidden><button class="btn icon-only" id="btnNew" title="Nouveau document">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
@@ -1019,6 +1027,9 @@
   </div>
 
   <div class="toolbar">
+    <button class="tool" id="btnPagesBar" title="Pages du document">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+    </button>
     <button class="tool" id="btnFind" title="Rechercher et remplacer (Ctrl+F)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
     </button>
@@ -2166,6 +2177,10 @@
     setPagesOpen(!pagesBar.classList.contains('expanded'));
   });
 
+  document.getElementById('btnPagesBar').addEventListener('click', () => {
+    setPagesOpen(!pagesBar.classList.contains('expanded'));
+  });
+
   window.addEventListener('resize', refreshPagesDebounced);
 
   /* ---------- Nouveau document & ouverture de fichier ---------- */
@@ -3113,6 +3128,40 @@
     }
   });
   /* ---------- Menus (Fichier, Édition, Affichage…) ---------- */
+  const svgWrap = p => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + p + '</svg>';
+  const MENU_ICONS = {
+    'Annuler': svgWrap('<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>'),
+    'Rétablir': svgWrap('<path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>'),
+    'Couper': svgWrap('<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>'),
+    'Copier': svgWrap('<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>'),
+    'Coller': svgWrap('<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>'),
+    'Tout sélectionner': svgWrap('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="m8 12 3 3 5-6"/>'),
+    'Rechercher et remplacer': svgWrap('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>'),
+    'Thème clair / sombre': svgWrap('<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>'),
+    'Afficher / masquer les pages': svgWrap('<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>'),
+    'Zoom 75 %': svgWrap('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>'),
+    'Zoom 100 %': svgWrap('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>'),
+    'Zoom 125 %': svgWrap('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>'),
+    'Zoom 150 %': svgWrap('<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/>'),
+    'Lien': svgWrap('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
+    'Tableau': svgWrap('<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21"/><line x1="15" y1="3" x2="15" y2="21"/>'),
+    'Image': svgWrap('<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>'),
+    'Ligne de séparation': svgWrap('<line x1="3" y1="12" x2="21" y2="12"/>'),
+    'Gras': svgWrap('<path d="M6 4h8a4 4 0 0 1 0 8H6z"/><path d="M6 12h9a4 4 0 0 1 0 8H6z"/>'),
+    'Italique': svgWrap('<line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/>'),
+    'Souligné': svgWrap('<path d="M6 3v7a6 6 0 0 0 12 0V3"/><line x1="4" y1="21" x2="20" y2="21"/>'),
+    'Barré': svgWrap('<path d="M16 4H9a3 3 0 0 0-2.83 4"/><path d="M14 12a4 4 0 0 1 0 8H6"/><line x1="4" y1="12" x2="20" y2="12"/>'),
+    'Exposant': svgWrap('<line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/>'),
+    'Indice': svgWrap('<line x1="7" y1="7" x2="17" y2="17"/><polyline points="17 7 17 17 7 17"/>'),
+    'Titre 1': svgWrap('<path d="M4 6v12"/><path d="M12 6v12"/><path d="M4 12h8"/><text x="16" y="20" font-size="11" fill="currentColor" stroke="none" font-family="inherit">1</text>'),
+    'Titre 2': svgWrap('<path d="M4 6v12"/><path d="M12 6v12"/><path d="M4 12h8"/><text x="16" y="20" font-size="11" fill="currentColor" stroke="none" font-family="inherit">2</text>'),
+    'Titre 3': svgWrap('<path d="M4 6v12"/><path d="M12 6v12"/><path d="M4 12h8"/><text x="16" y="20" font-size="11" fill="currentColor" stroke="none" font-family="inherit">3</text>'),
+    'Texte normal': svgWrap('<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>'),
+    'Supprimer le lien': svgWrap('<path d="M15 7h2a5 5 0 0 1 0 10h-2"/><path d="M9 17H7A5 5 0 0 1 7 7h2"/><line x1="8" y1="12" x2="16" y2="12"/>'),
+    'Effacer la mise en forme': svgWrap('<path d="m7 21-4.3-4.3a1 1 0 0 1 0-1.4l9.6-9.6a1 1 0 0 1 1.4 0l5.6 5.6a1 1 0 0 1 0 1.4l-9.6 9.6z"/><path d="M22 21H7"/><path d="m5 11 9 9"/>'),
+    'Paramètres de l’IA': svgWrap('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>'),
+    'Imprimer': svgWrap('<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>')
+  };
   const MENUS = {
     edit: [['Annuler', 'cmd:undo'], ['Rétablir', 'cmd:redo'], '-', ['Couper', 'cmd:cut'], ['Copier', 'cmd:copy'], ['Coller', '#btnPaste'], '-', ['Tout sélectionner', 'cmd:selectAll'], ['Rechercher et remplacer', '#btnFind']],
     view: [['Thème clair / sombre', '#btnTheme'], ['Afficher / masquer les pages', '#pagesToggle'], '-', ['Zoom 75 %', 'zoom:0.75'], ['Zoom 100 %', 'zoom:1'], ['Zoom 125 %', 'zoom:1.25'], ['Zoom 150 %', 'zoom:1.5']],
@@ -3153,7 +3202,8 @@
         return;
       }
       const i = document.createElement('button');
-      i.textContent = it[0];
+      if (MENU_ICONS[it[0]]) i.innerHTML = MENU_ICONS[it[0]] + '<span>' + escapeHtml(it[0]) + '</span>';
+      else i.textContent = it[0];
       i.addEventListener('mousedown', e => e.preventDefault());
       i.addEventListener('click', () => { closeMenu(); runMenu(it[1]); });
       menuPop.appendChild(i);
