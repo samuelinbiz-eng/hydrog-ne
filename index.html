@@ -141,10 +141,10 @@
   .action-chip button.applied { background: #e7f6ec; color: #12813e; cursor: default; }
   .input-capsule {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 6px;
     background: var(--hover);
-    border-radius: var(--radius);
+    border-radius: 999px;
     padding: 5px 5px 5px 6px;
   }
   .input-capsule textarea {
@@ -155,8 +155,8 @@
     font: inherit;
     font-size: 13px;
     resize: none;
-    height: 56px;
-    padding: 9px 4px 9px 10px;
+    height: 52px;
+    padding: 13px 4px 13px 14px;
     color: var(--text);
   }
   .send-btn {
@@ -203,11 +203,11 @@
   .mini-msgs .msg { font-size: 12.5px; padding: 8px 11px; }
   .mini-input {
     display: flex;
-    align-items: flex-end;
+    align-items: center;
     gap: 6px;
     margin: 8px 10px 10px;
     background: var(--hover);
-    border-radius: var(--radius);
+    border-radius: 999px;
     padding: 4px 4px 4px 2px;
   }
   .mini-input textarea {
@@ -218,8 +218,8 @@
     font: inherit;
     font-size: 12.5px;
     resize: none;
-    height: 32px;
-    padding: 8px 8px;
+    height: 30px;
+    padding: 8px 6px 8px 12px;
     color: var(--text);
   }
   .mini-input .send-btn { width: 30px; height: 30px; }
@@ -851,10 +851,10 @@
   .dot-live { background: #2fb36d; box-shadow: 0 0 0 3px rgba(47,179,109,.18); }
   .chat-answer { padding: 16px; font-size: 13.5px; }
   .chat-input { padding: 12px; border-top: 1px solid var(--border); }
-  .input-capsule { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 6px 6px 8px; transition: border-color .12s ease, box-shadow .12s ease; }
+  .input-capsule { background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 5px 5px 5px 6px; transition: border-color .12s ease, box-shadow .12s ease; }
   .input-capsule:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
-  .input-capsule textarea { height: 52px; padding: 8px 4px; outline: none !important; }
-  .send-btn { border-radius: var(--r-ctl); }
+  .input-capsule textarea { height: 52px; padding: 13px 4px 13px 14px; outline: none !important; }
+  .send-btn { border-radius: 50%; }
   .msg { border-radius: 12px; }
   .action-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 7px 7px 7px 12px; }
   .action-chip button { border-radius: 7px; padding: 5px 11px; }
