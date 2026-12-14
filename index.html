@@ -989,9 +989,46 @@
   #tocPanel button:hover { background: var(--hover); color: var(--accent); }
   #tocPanel button.lv2 { padding-left: 22px; font-size: 12.5px; }
   #tocPanel button.lv3 { padding-left: 34px; font-size: 12px; color: var(--muted); }
+
+  /* ---------- Accueil ---------- */
+  #homeScreen { position: fixed; inset: 0; z-index: 300; background: var(--bg); display: none; flex-direction: column; align-items: center; overflow-y: auto; }
+  body.home-open #homeScreen { display: flex; }
+  .home-head { width: 100%; max-width: 900px; display: flex; align-items: center; gap: 14px; padding: 18px 20px 10px; position: sticky; top: 0; background: var(--bg); z-index: 2; flex-wrap: wrap; }
+  .home-brand { display: flex; align-items: center; gap: 9px; font-size: 19px; font-weight: 700; color: var(--text); }
+  .home-brand img { width: 36px; height: 36px; object-fit: contain; }
+  .home-search { flex: 1; min-width: 200px; display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 9px 16px; max-width: 460px; }
+  .home-search:focus-within { border-color: var(--accent); }
+  .home-search svg { width: 16px; height: 16px; color: var(--muted); flex-shrink: 0; }
+  .home-search input { border: none; background: transparent; outline: none; font: inherit; font-size: 14px; color: var(--text); width: 100%; }
+  .home-body { width: 100%; max-width: 900px; padding: 6px 20px 60px; }
+  .home-group { margin: 20px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+  .home-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 999px; cursor: pointer; }
+  .home-row:hover { background: var(--hover); }
+  .home-row > svg { width: 18px; height: 18px; color: var(--accent); flex-shrink: 0; }
+  .home-row .h-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .home-row .h-title { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .home-row .h-meta { font-size: 12px; color: var(--muted); }
+  .home-row .h-more { border: none; background: transparent; color: var(--muted); width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
+  .home-row .h-more:hover { background: var(--border); color: var(--text); }
+  .home-empty { margin-top: 90px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.7; }
 </style>
 </head>
 <body>
+<div id="homeScreen">
+  <header class="home-head">
+    <span class="home-brand"><img src="assets/logo.png" alt="Hydrogen"><span>Documents</span></span>
+    <div class="home-search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input id="homeSearch" placeholder="Rechercher un document…">
+    </div>
+    <button class="btn primary" id="homeNew">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+      Nouveau document
+    </button>
+  </header>
+  <main class="home-body" id="homeList"></main>
+</div>
+
 <div class="app">
 
   <aside class="pages-bar" id="pagesBar">
@@ -1035,6 +1072,7 @@
 
   <div class="topbar">
     <span class="brand-mark" title="Hydrogen"><img src="assets/logo.png" alt="Hydrogen"></span>
+    <button class="tool" id="btnHome" title="Accueil (liste des documents)"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg></button>
     <div class="top-main">
       <div class="title-row">
         <input class="doc-title" id="docTitle" value="Document sans titre" spellcheck="false">
@@ -4116,6 +4154,109 @@
   dmGoalUpdate();
   page.addEventListener('input', dmGoalUpdate);
   renderFilters();
+  /* ---------- Page d'accueil ---------- */
+  const homeList = document.getElementById('homeList');
+  const homeSearch = document.getElementById('homeSearch');
+  let homeQuery = '';
+
+  function homeGo() { document.body.classList.add('home-open'); renderHome(); }
+  function homeLeave() { document.body.classList.remove('home-open'); }
+  function fmtHomeDate(ts) {
+    return new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function homeGroup(ts) {
+    const d = Date.now() - ts;
+    if (d < 86400000) return 'Aujourd\u2019hui';
+    if (d < 2 * 86400000) return 'Hier';
+    if (d < 7 * 86400000) return 'Les 7 jours pr\u00e9c\u00e9dents';
+    if (d < 30 * 86400000) return 'Les 30 jours pr\u00e9c\u00e9dents';
+    return 'Avant';
+  }
+  function renderHome() {
+    const docs = readDocs();
+    let arr = Object.keys(docs).map(id => ({ id, title: docs[id].title || 'Document sans titre', ts: docs[id].ts || 0 }));
+    arr.sort((a, b) => b.ts - a.ts);
+    if (homeQuery) arr = arr.filter(d => d.title.toLowerCase().indexOf(homeQuery.toLowerCase()) !== -1);
+    homeList.innerHTML = '';
+    if (!arr.length) {
+      homeList.innerHTML = '<div class="home-empty">' + (homeQuery
+        ? 'Aucun document ne correspond \u00e0 \u00ab ' + escapeHtml(homeQuery) + ' \u00bb.'
+        : 'Aucun document pour le moment.<br>Cr\u00e9e ton premier document avec le bouton \u00ab Nouveau document \u00bb.') + '</div>';
+      return;
+    }
+    const groups = [];
+    arr.forEach(d => {
+      const g = homeGroup(d.ts);
+      let bucket = groups.find(x => x.g === g);
+      if (!bucket) { bucket = { g, items: [] }; groups.push(bucket); }
+      bucket.items.push(d);
+    });
+    groups.forEach(bucket => {
+      const h = document.createElement('div');
+      h.className = 'home-group';
+      h.textContent = bucket.g;
+      homeList.appendChild(h);
+      bucket.items.forEach(d => {
+        const row = document.createElement('div');
+        row.className = 'home-row';
+        row.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="h-info"><span class="h-title">' + escapeHtml(d.title) + '</span><span class="h-meta">moi \u00b7 Derni\u00e8re ouverture : ' + fmtHomeDate(d.ts) + '</span></span>';
+        row.addEventListener('click', () => { homeLeave(); openDoc(d.id); });
+        const more = document.createElement('button');
+        more.className = 'h-more';
+        more.title = 'Plus d\u2019actions';
+        more.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>';
+        more.addEventListener('click', e => {
+          e.stopPropagation();
+          dmPick(d.title, [
+            { label: 'Ouvrir', value: 'open' },
+            { label: 'Renommer', value: 'rename' },
+            { label: 'Dupliquer', value: 'dup' },
+            { label: 'Supprimer', value: 'del' }
+          ]).then(a => {
+            if (!a) return;
+            if (a === 'open') { homeLeave(); openDoc(d.id); }
+            else if (a === 'rename') {
+              askInput('Renommer le document', [{ key: 't', label: 'Nouveau titre' }]).then(r => {
+                if (!r || !r.t.trim()) return;
+                const docs2 = readDocs();
+                if (docs2[d.id]) { docs2[d.id].title = r.t.trim(); try { localStorage.setItem(STORE_KEY, JSON.stringify(docs2)); } catch (err) {} }
+                renderHome();
+                toast('Document renomm\u00e9.');
+              });
+            }
+            else if (a === 'dup') {
+              const docs2 = readDocs();
+              const src = docs2[d.id];
+              if (src) {
+                const nid = 'd' + Date.now().toString(36);
+                docs2[nid] = Object.assign({}, src, { title: src.title + ' (copie)', ts: Date.now() });
+                try { localStorage.setItem(STORE_KEY, JSON.stringify(docs2)); } catch (err) {}
+              }
+              renderHome();
+              toast('Document dupliqu\u00e9.');
+            }
+            else if (a === 'del') {
+              const docs2 = readDocs();
+              delete docs2[d.id];
+              try { localStorage.setItem(STORE_KEY, JSON.stringify(docs2)); } catch (err) {}
+              const m = readMeta();
+              delete m[d.id];
+              saveMeta(m);
+              renderHome();
+              toast('Document supprim\u00e9.');
+            }
+          });
+        });
+        row.appendChild(more);
+        homeList.appendChild(row);
+      });
+    });
+  }
+  homeSearch.addEventListener('input', () => { homeQuery = homeSearch.value; renderHome(); });
+  document.getElementById('homeNew').addEventListener('click', () => { homeLeave(); createDoc('vierge'); });
+  document.getElementById('btnHome').addEventListener('click', homeGo);
+  homeGo();
+
   setTimeout(() => {
     if (!stripHtml(page.innerHTML)) return;
     const r = readJSON('hydrogen.resume.' + docId, null);
