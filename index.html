@@ -335,6 +335,11 @@
   .dl-menu button:hover svg { color: var(--accent); }
   .dl-menu .dl-title { font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 12px 6px; cursor: default; }
   #shareMenu { position: fixed; top: 90px; right: 16px; }
+  #tbCollapse svg { transition: transform .15s ease; }
+  #tbCollapse.collapsed svg { transform: rotate(180deg); }
+  body.topbar-hidden .chat { top: 95px; }
+  body.topbar-hidden .pages-bar { top: 46px; }
+  @media (max-width: 700px) { body.topbar-hidden .pages-bar { top: 60px; } }
   .dl-menu .dl-title:hover { background: transparent; }
 
   /* ---------- Menu Fichier ---------- */
@@ -903,15 +908,15 @@
   [data-theme="dark"] { --tb: #1f242d; }
   .editor-col { background: var(--surface); }
   .tb-hidden { display: none !important; }
-  .topbar { height: auto; padding: 5px 14px; gap: 8px; border-bottom: none; align-items: center; }
+  .topbar { height: auto; padding: 5px 14px; gap: 5px; border-bottom: none; align-items: center; }
   .brand-mark img { height: 30px; }
   .top-main { display: flex; flex-direction: row; align-items: center; min-width: 0; flex: 1; gap: 6px; }
   .menubar { display: flex; gap: 1px; margin-left: 0; order: -1; flex-shrink: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; max-width: 48vw; }
   .menubar::-webkit-scrollbar { display: none; }
-  .title-row { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
-  .doc-title { font-size: 15px; font-weight: 500; padding: 3px 8px; margin-left: 0; width: auto; flex: 0 1 220px; min-width: 90px; max-width: 260px; }
+  .title-row { display: flex; align-items: center; gap: 5px; flex: 0 1 auto; min-width: 0; }
+  .doc-title { font-size: 15px; font-weight: 500; padding: 3px 7px; margin-left: 0; width: auto; flex: 0 1 160px; min-width: 70px; max-width: 180px; }
   .save-state { flex-shrink: 0; }
-  .menu-btn { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 4px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .menu-btn { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 4px 7px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .menu-btn svg { width: 14px; height: 14px; color: var(--icon); flex-shrink: 0; }
   .menu-btn:hover, .menu-btn.open { background: var(--hover); }
   .menu-pop { position: fixed; display: none; flex-direction: column; min-width: 240px; background: var(--surface); border-radius: 12px; box-shadow: var(--pop); padding: 6px; z-index: 60; }
@@ -954,7 +959,7 @@
     .menubar::-webkit-scrollbar { display: none; }
     .menu-btn { font-size: 14px; padding: 8px 13px; gap: 7px; flex-shrink: 0; }
     .menu-btn svg { width: 16px; height: 16px; }
-    .doc-title { width: auto; flex: 1 1 auto; min-width: 70px; max-width: 170px; font-size: 13px; padding: 5px 8px; }
+    .doc-title { width: auto; flex: 1 1 auto; min-width: 60px; max-width: 140px; font-size: 13px; padding: 5px 8px; }
     .save-state { display: none; }
     .btn { padding: 6px 9px; font-size: 12px; }
     .toolbar { flex-wrap: nowrap; overflow-x: auto; padding: 6px 8px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -1408,6 +1413,9 @@
     <div class="sep"></div>
     <button class="tool" id="btnShare" title="Partager le document">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+    </button>
+    <button class="tool" id="tbCollapse" title="Masquer la barre du haut">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
     </button>
   </div>
 
@@ -5788,6 +5796,22 @@
       dmToastAction('Content de te revoir ! Reprendre où tu t es arrêté ?', 'Reprendre', () => { canvas.scrollTop = r.y || 0; });
     }
   }, 1200);
+
+  const tbCollapse = document.getElementById('tbCollapse');
+  if (tbCollapse) {
+    const applyTopbar = () => {
+      const hid = localStorage.getItem('hydrogen.topbarHidden') === '1';
+      document.querySelector('.topbar').style.display = hid ? 'none' : '';
+      document.body.classList.toggle('topbar-hidden', hid);
+      tbCollapse.classList.toggle('collapsed', hid);
+      tbCollapse.title = hid ? 'Afficher la barre du haut' : 'Masquer la barre du haut';
+    };
+    tbCollapse.addEventListener('click', () => {
+      localStorage.setItem('hydrogen.topbarHidden', localStorage.getItem('hydrogen.topbarHidden') === '1' ? '0' : '1');
+      applyTopbar();
+    });
+    applyTopbar();
+  }
 
   const btnChatTop = document.getElementById('btnChatTop');
   if (btnChatTop) btnChatTop.addEventListener('click', () => {
