@@ -301,6 +301,92 @@
   .dl-menu button:hover { background: var(--hover); }
   .dl-menu .dl-title { font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 12px 6px; cursor: default; }
   .dl-menu .dl-title:hover { background: transparent; }
+
+  /* ---------- Menu Fichier ---------- */
+  .drawer-backdrop { position: fixed; inset: 0; background: rgba(20,22,26,.3); display: none; z-index: 55; }
+  .drawer-backdrop.open { display: block; }
+  .file-drawer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 400px;
+    max-width: 94vw;
+    background: var(--surface);
+    border-radius: 0 var(--radius) var(--radius) 0;
+    display: flex;
+    flex-direction: column;
+    padding: 16px 18px;
+    overflow-y: auto;
+  }
+  .file-head { display: flex; align-items: center; font-size: 15px; padding-bottom: 12px; }
+  .file-body section { margin-bottom: 20px; }
+  .file-body h4 { margin: 0 0 8px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  .tpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tpl-card {
+    border: none;
+    background: var(--hover);
+    font: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 16px 12px;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: left;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tpl-card span.tpl-ico { font-size: 16px; }
+  .tpl-card:hover { background: var(--accent-soft); color: var(--accent); }
+  .file-btn {
+    display: block;
+    width: 100%;
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .file-btn:hover { background: var(--hover); }
+  .recent-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    background: transparent;
+    font: inherit;
+    text-align: left;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+  }
+  .recent-item:hover { background: var(--hover); }
+  .recent-item.active { background: var(--accent-soft); }
+  .recent-item .r-info { flex: 1; min-width: 0; }
+  .recent-item .r-title { font-size: 13px; font-weight: 600; color: var(--text); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .recent-item .r-meta { font-size: 11px; color: var(--muted); }
+  .info-grid { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 12.5px; }
+  .info-grid .k { color: var(--muted); }
+  .chip-btn {
+    border: none;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font: inherit;
+    font-weight: 600;
+    font-size: 12px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .chip-btn:hover { filter: brightness(0.96); }
   .chat-empty { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 30px; padding: 0 12px; line-height: 1.6; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(20,22,26,.4); display: none; align-items: center; justify-content: center; z-index: 50; }
   .modal-backdrop.open { display: flex; }
@@ -702,6 +788,9 @@
   <div class="editor-col">
 
   <div class="topbar">
+    <button class="btn icon-only" id="btnFile" title="Fichier">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+    </button>
     <input class="doc-title" id="docTitle" value="Document sans titre" spellcheck="false">
     <span class="save-state" id="saveState">Enregistré</span>
     <div class="spacer"></div>
@@ -741,6 +830,18 @@
 
     <div class="sep"></div>
 
+    <button class="tool" data-cmd="cut" title="Couper (Ctrl+X)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+    </button>
+    <button class="tool" data-cmd="copy" title="Copier (Ctrl+C)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+    <button class="tool" id="btnPaste" title="Coller (Ctrl+V)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+    </button>
+
+    <div class="sep"></div>
+
     <select class="tool-select" id="styleSelect" title="Style">
       <option value="p">Texte</option>
       <option value="h1">Titre 1</option>
@@ -768,6 +869,14 @@
       <option value="1.3">1,3</option>
       <option value="1.5">1,5</option>
       <option value="2">2</option>
+    </select>
+
+    <select class="tool-select" id="caseSelect" title="Casse" style="width:52px">
+      <option value="" selected>Aa</option>
+      <option value="upper">AA</option>
+      <option value="lower">aa</option>
+      <option value="title">Titre</option>
+      <option value="sentence">Phrase</option>
     </select>
 
     <div class="sep"></div>
@@ -854,6 +963,9 @@
     <button class="tool" id="btnFind" title="Rechercher et remplacer (Ctrl+F)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
     </button>
+    <button class="tool" data-cmd="selectAll" title="Tout sélectionner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+    </button>
 
     <div class="sep"></div>
 
@@ -883,6 +995,55 @@
 
   </div>
 
+</div>
+
+<div class="drawer-backdrop" id="fileDrawer">
+  <aside class="file-drawer">
+    <div class="file-head">
+      <strong>Fichier</strong>
+      <div class="spacer"></div>
+      <button class="tool" id="fileDrawerClose" title="Fermer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="file-body">
+      <section>
+        <h4>Nouveau</h4>
+        <div class="tpl-grid">
+          <button class="tpl-card" data-tpl="vierge"><span class="tpl-ico">▢</span>Document vierge</button>
+          <button class="tpl-card" data-tpl="bienvenue"><span class="tpl-ico">★</span>Bienvenue</button>
+          <button class="tpl-card" data-tpl="cv"><span class="tpl-ico">≡</span>C.V. moderne</button>
+          <button class="tpl-card" data-tpl="cr"><span class="tpl-ico">☑</span>Compte rendu</button>
+          <button class="tpl-card" data-tpl="lettre"><span class="tpl-ico">✉</span>Lettre</button>
+        </div>
+      </section>
+      <section>
+        <h4>Récents</h4>
+        <div id="recentsList"></div>
+        <button class="file-btn" id="drawerOpenFile">📂 Ouvrir un fichier (.docx, .xlsx, .pptx, .txt…)</button>
+      </section>
+      <section>
+        <h4>Informations</h4>
+        <div class="info-grid" id="infoGrid"></div>
+      </section>
+      <section>
+        <h4>Historique</h4>
+        <div id="historyList"></div>
+      </section>
+      <section>
+        <h4>Enregistrer & exporter</h4>
+        <button class="file-btn" id="drawerSave">💾 Enregistrer (Ctrl+S)</button>
+        <button class="file-btn" id="drawerSaveAs">⬇ Enregistrer sous…</button>
+        <button class="file-btn" id="drawerPdf">Enregistrer au format PDF</button>
+        <button class="file-btn" id="drawerShare">🔗 Partager</button>
+        <button class="file-btn" id="drawerPrint">🖨 Imprimer</button>
+      </section>
+      <section>
+        <h4>Document</h4>
+        <button class="file-btn" id="drawerCloseDoc">Fermer le document</button>
+      </section>
+    </div>
+  </aside>
 </div>
 
 <div class="font-panel" id="fontPanel">
@@ -933,6 +1094,7 @@
       <label>Fournisseur</label>
       <select id="cfgProvider">
         <option value="mistral">Mistral AI</option>
+        <option value="groq">Groq (modèles gratuits)</option>
         <option value="custom">Compatible OpenAI (personnalisé)</option>
       </select>
     </div>
@@ -945,6 +1107,16 @@
         <label>Modèle</label>
         <input id="cfgModel" placeholder="mistral-small-latest">
       </div>
+    </div>
+    <div>
+      <label>Modèles disponibles</label>
+      <div style="display:flex;gap:8px">
+        <select id="cfgModelList" style="flex:1">
+          <option value="">— Charger les modèles —</option>
+        </select>
+        <button class="btn" id="cfgLoadModels" style="flex-shrink:0">Charger</button>
+      </div>
+      <p class="modal-hint">Avec Groq, les modèles Llama sont gratuits : choisis « Groq », colle ta clé gratuite de console.groq.com/keys puis clique sur Charger. La liste se met à jour automatiquement selon les modèles disponibles.</p>
     </div>
     <div>
       <label>Clé API</label>
@@ -971,39 +1143,86 @@
   const page = document.getElementById('page');
   const saveState = document.getElementById('saveState');
   const docTitle = document.getElementById('docTitle');
-  const STORE_KEY = 'hydrogen.doc';
+  const STORE_KEY = 'hydrogen.docs';
+  const RECENTS_KEY = 'hydrogen.recents';
+  const DOCID_KEY = 'hydrogen.docId';
+  let docId = localStorage.getItem(DOCID_KEY) || '';
 
-  /* ---------- Persistance ---------- */
+  /* ---------- Persistance multi-documents ---------- */
+  function readDocs() {
+    try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
+  }
+
+  function applySavedFont(font) {
+    if (!font) return;
+    page.style.fontFamily = font;
+    const fam = font.replace(/['"]/g, '').split(',')[0].trim();
+    ensureFontLink(fam);
+    docFontLabel.textContent = fam;
+    currentFont = fam;
+    fontBtn.querySelector('span').textContent = fam;
+  }
+
+  function migrateStorage() {
+    if (docId) return;
+    docId = 'd' + Date.now().toString(36);
+    const old = localStorage.getItem('hydrogen.doc');
+    const docs = {};
+    if (old) {
+      try {
+        const d = JSON.parse(old);
+        docs[docId] = { html: d.html || '', title: d.title || 'Document sans titre', font: d.font || '', ts: d.savedAt || Date.now() };
+      } catch (e) {}
+    }
+    localStorage.setItem(STORE_KEY, JSON.stringify(docs));
+    localStorage.setItem(DOCID_KEY, docId);
+  }
+
   function load() {
-    try {
-      const data = JSON.parse(localStorage.getItem(STORE_KEY));
-      if (data) {
-        page.innerHTML = data.html || '';
-        docTitle.value = data.title || 'Document sans titre';
-        if (data.font) {
-          page.style.fontFamily = data.font;
-          ensureFontLink(data.font.replace(/['"]/g, '').split(',')[0].trim());
-          docFontLabel.textContent = data.font.replace(/['"]/g, '').split(',')[0].trim();
-          currentFont = data.font.replace(/['"]/g, '').split(',')[0].trim();
-          fontBtn.querySelector('span').textContent = currentFont;
-        }
-      }
-    } catch (e) { /* ignore */ }
+    migrateStorage();
+    const d = readDocs()[docId] || {};
+    page.innerHTML = d.html || '';
+    docTitle.value = d.title || 'Document sans titre';
+    applySavedFont(d.font || '');
+  }
+
+  function pushHistory(prevHtml) {
+    if (!prevHtml || prevHtml === page.innerHTML || prevHtml.length > 150000) return;
+    const key = 'hydrogen.hist.' + docId;
+    let hist = [];
+    try { hist = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
+    hist.unshift({ ts: Date.now(), html: prevHtml, title: docTitle.value });
+    try { localStorage.setItem(key, JSON.stringify(hist.slice(0, 12))); } catch (e) { /* quota */ }
+  }
+
+  function getHistory() {
+    try { return JSON.parse(localStorage.getItem('hydrogen.hist.' + docId)) || []; } catch (e) { return []; }
+  }
+
+  function updateRecents(meta) {
+    let rec = [];
+    try { rec = JSON.parse(localStorage.getItem(RECENTS_KEY)) || []; } catch (e) {}
+    rec = rec.filter(r => r.id !== docId);
+    rec.unshift({ id: docId, title: meta.title, ts: meta.ts });
+    try { localStorage.setItem(RECENTS_KEY, JSON.stringify(rec.slice(0, 8))); } catch (e) {}
+  }
+
+  function commitSave() {
+    const docs = readDocs();
+    const prev = docs[docId] || {};
+    const meta = { html: page.innerHTML, title: docTitle.value, font: page.style.fontFamily || '', ts: Date.now() };
+    docs[docId] = meta;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch (e) { /* quota */ }
+    pushHistory(prev.html);
+    updateRecents(meta);
+    saveState.textContent = 'Enregistré';
   }
 
   let saveTimer = null;
   function scheduleSave() {
     saveState.textContent = 'Modification…';
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      localStorage.setItem(STORE_KEY, JSON.stringify({
-        html: page.innerHTML,
-        title: docTitle.value,
-        font: page.style.fontFamily || '',
-        savedAt: Date.now()
-      }));
-      saveState.textContent = 'Enregistré';
-    }, 500);
+    saveTimer = setTimeout(commitSave, 500);
   }
 
   /* ---------- Compteurs ---------- */
@@ -1368,8 +1587,7 @@
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 's') {
       e.preventDefault();
-      scheduleSave();
-      saveState.textContent = 'Enregistré';
+      commitSave();
     }
     if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'h')) {
       e.preventDefault();
@@ -1567,14 +1785,7 @@
   window.addEventListener('resize', refreshPagesDebounced);
 
   /* ---------- Nouveau document & ouverture de fichier ---------- */
-  document.getElementById('btnNew').addEventListener('click', () => {
-    if (!confirm('Créer un nouveau document ? Le contenu actuel sera remplacé (pense à télécharger une copie si besoin).')) return;
-    page.innerHTML = '';
-    docTitle.value = 'Document sans titre';
-    scheduleSave();
-    updateCounts();
-    page.focus();
-  });
+  document.getElementById('btnNew').addEventListener('click', () => createDoc('vierge'));
 
   const fileInput = document.getElementById('fileInput');
   document.getElementById('btnOpen').addEventListener('click', () => fileInput.click());
@@ -1602,6 +1813,211 @@
       .map(s => s.trim())
       .filter(s => s.length > 3 && /[a-zA-Zà-ÿ]{2}/.test(s));
     return chunks.slice(0, 5000).join('\n');
+  }
+
+  /* ---------- Presse-papiers, casse, sélection ---------- */
+  document.getElementById('btnPaste').addEventListener('click', async () => {
+    page.focus();
+    try {
+      const t = await navigator.clipboard.readText();
+      if (t) document.execCommand('insertText', false, t);
+    } catch (e) {
+      try { document.execCommand('paste', false, null); } catch (e2) {}
+    }
+    scheduleSave();
+    updateCounts();
+  });
+
+  document.getElementById('caseSelect').addEventListener('change', e => {
+    const mode = e.target.value;
+    if (!mode) return;
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.toString()) {
+      e.target.selectedIndex = 0;
+      return;
+    }
+    const raw = sel.toString();
+    let out = raw;
+    if (mode === 'upper') out = raw.toUpperCase();
+    else if (mode === 'lower') out = raw.toLowerCase();
+    else if (mode === 'title') out = raw.toLowerCase().replace(/(^|\s|-)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    else if (mode === 'sentence') out = raw.toLowerCase().replace(/(^\s*|[.!?]\s+)(\p{L})/gu, (m, a, b) => a + b.toUpperCase());
+    page.focus();
+    document.execCommand('insertText', false, out);
+    e.target.selectedIndex = 0;
+    scheduleSave();
+  });
+
+  /* ---------- Menu Fichier ---------- */
+  const TEMPLATES = {
+    vierge: { title: 'Document sans titre', html: '' },
+    bienvenue: { title: 'Bienvenue dans Hydrogen', html: '<h1>Bienvenue dans Hydrogen</h1><p>Hydrogen est un éditeur de texte minimaliste qui fonctionne directement dans ton navigateur, sans installation.</p><h2>Pour commencer</h2><ul><li>Tape ton texte dans la feuille</li><li>Utilise la barre d\'outils pour la mise en forme</li><li>Sélectionne un passage pour faire des modifications ciblées avec l\'IA</li><li>Ouvre l\'assistant IA avec le bouton flottant en bas à gauche</li></ul><h2>Raccourcis utiles</h2><ul><li><strong>Ctrl+B / I / U</strong> — gras, italique, souligné</li><li><strong>Ctrl+F</strong> — rechercher et remplacer</li><li><strong>Ctrl+K</strong> — insérer un lien</li><li><strong>Ctrl+S</strong> — enregistrer</li></ul><p>Essaie de sélectionner cette phrase puis demande à l\'IA : « reformule plus simplement ».</p>' },
+    cv: { title: 'C.V. moderne', html: '<h1>Prénom NOM</h1><p>Intitulé du poste recherché — Ville</p><h2>Expérience professionnelle</h2><p><strong>Intitulé du poste — Nom de l\'entreprise</strong> <em>(2023 — aujourd\'hui)</em><br>Réalisation principale, résultat chiffré, mission clé.</p><p><strong>Intitulé du poste — Nom de l\'entreprise</strong> <em>(2020 — 2023)</em><br>Réalisation principale, résultat chiffré, mission clé.</p><h2>Formation</h2><p><strong>Diplôme — Établissement</strong> <em>(année)</em></p><h2>Compétences</h2><ul><li>Compétence 1</li><li>Compétence 2</li><li>Compétence 3</li></ul><h2>Langues</h2><ul><li>Français — langue maternelle</li><li>Anglais — courant</li></ul>' },
+    cr: { title: 'Compte rendu de réunion', html: '<h1>Compte rendu de réunion</h1><p><strong>Date :</strong> …&nbsp;&nbsp;<strong>Heure :</strong> …&nbsp;&nbsp;<strong>Lieu :</strong> …</p><p><strong>Participants :</strong> …</p><h2>Ordre du jour</h2><ol><li>Point 1</li><li>Point 2</li><li>Point 3</li></ol><h2>Décisions</h2><ul><li>…</li></ul><h2>Actions à mener</h2><table><tr><th>Action</th><th>Responsable</th><th>Échéance</th></tr><tr><td>…</td><td>…</td><td>…</td></tr><tr><td>…</td><td>…</td><td>…</td></tr></table>' },
+    lettre: { title: 'Lettre', html: '<p style="text-align:right">Ville, le …</p><p>Nom de l\'expéditeur<br>Adresse<br>Téléphone — E-mail</p><p><br></p><p>Nom du destinataire<br>Adresse du destinataire</p><p><br></p><p>Objet : …</p><p>Madame, Monsieur,</p><p>…</p><p>Dans l\'attente de votre réponse, je vous prie d\'agréer, Madame, Monsieur, l\'expression de mes salutations distinguées.</p><p><br></p><p style="text-align:right">Prénom NOM</p>' }
+  };
+
+  function fmtTime(ts) {
+    const d = new Date(ts);
+    return d.toLocaleDateString('fr-FR') + ' ' + d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function createDoc(tplKey) {
+    commitSave();
+    docId = 'd' + Date.now().toString(36);
+    localStorage.setItem(DOCID_KEY, docId);
+    const t = TEMPLATES[tplKey] || TEMPLATES.vierge;
+    page.innerHTML = t.html;
+    docTitle.value = t.title;
+    commitSave();
+    updateCounts();
+    refreshPagesDebounced();
+    closeFileDrawer();
+    page.focus();
+  }
+
+  function openDoc(id) {
+    if (id === docId) { closeFileDrawer(); return; }
+    commitSave();
+    docId = id;
+    localStorage.setItem(DOCID_KEY, id);
+    const d = readDocs()[id] || {};
+    page.innerHTML = d.html || '';
+    docTitle.value = d.title || 'Document sans titre';
+    applySavedFont(d.font || '');
+    updateCounts();
+    refreshPagesDebounced();
+    closeFileDrawer();
+    page.focus();
+  }
+
+  const fileDrawer = document.getElementById('fileDrawer');
+
+  function openFileDrawer() {
+    renderRecents();
+    renderHistory();
+    renderInfo();
+    fileDrawer.classList.add('open');
+  }
+
+  function closeFileDrawer() {
+    fileDrawer.classList.remove('open');
+  }
+
+  document.getElementById('btnFile').addEventListener('click', openFileDrawer);
+  document.getElementById('fileDrawerClose').addEventListener('click', closeFileDrawer);
+  fileDrawer.addEventListener('click', e => {
+    if (e.target === fileDrawer) closeFileDrawer();
+  });
+  document.querySelectorAll('.tpl-card').forEach(c => c.addEventListener('click', () => createDoc(c.dataset.tpl)));
+  document.getElementById('drawerOpenFile').addEventListener('click', () => { closeFileDrawer(); fileInput.click(); });
+  document.getElementById('drawerSave').addEventListener('click', () => { commitSave(); closeFileDrawer(); });
+  document.getElementById('drawerSaveAs').addEventListener('click', () => { closeFileDrawer(); document.getElementById('btnDownload').click(); });
+  document.getElementById('drawerPdf').addEventListener('click', () => { closeFileDrawer(); document.getElementById('btnPrint').click(); });
+  document.getElementById('drawerPrint').addEventListener('click', () => { closeFileDrawer(); document.getElementById('btnPrint').click(); });
+  document.getElementById('drawerShare').addEventListener('click', shareDoc);
+  document.getElementById('drawerCloseDoc').addEventListener('click', () => {
+    if (!confirm('Fermer ce document ? Il restera disponible dans « Récents ».')) return;
+    commitSave();
+    const docs = readDocs();
+    delete docs[docId];
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch (e) {}
+    try { localStorage.removeItem('hydrogen.hist.' + docId); } catch (e) {}
+    docId = 'd' + Date.now().toString(36);
+    localStorage.setItem(DOCID_KEY, docId);
+    page.innerHTML = '';
+    docTitle.value = 'Document sans titre';
+    commitSave();
+    updateCounts();
+    refreshPagesDebounced();
+    closeFileDrawer();
+  });
+
+  function renderRecents() {
+    let rec = [];
+    try { rec = JSON.parse(localStorage.getItem(RECENTS_KEY)) || []; } catch (e) {}
+    const list = document.getElementById('recentsList');
+    list.innerHTML = '';
+    if (!rec.length) {
+      list.innerHTML = '<div class="answer-status">Aucun document récent.</div>';
+      return;
+    }
+    rec.forEach(r => {
+      const b = document.createElement('button');
+      b.className = 'recent-item' + (r.id === docId ? ' active' : '');
+      b.innerHTML = '<span class="r-info"><span class="r-title">' + escapeHtml(r.title) + '</span><span class="r-meta">Modifié ' + fmtTime(r.ts) + '</span></span>';
+      b.addEventListener('click', () => openDoc(r.id));
+      list.appendChild(b);
+    });
+  }
+
+  function renderHistory() {
+    const hist = getHistory();
+    const list = document.getElementById('historyList');
+    list.innerHTML = '';
+    if (!hist.length) {
+      list.innerHTML = '<div class="answer-status">Aucune version antérieure. Les versions sont créées à chaque enregistrement.</div>';
+      return;
+    }
+    hist.slice(0, 8).forEach(h => {
+      const row = document.createElement('div');
+      row.className = 'recent-item';
+      const words = (h.html.replace(/<[^>]+>/g, ' ').trim().split(/\s+/).filter(Boolean).length);
+      const info = document.createElement('div');
+      info.className = 'r-info';
+      info.innerHTML = '<span class="r-title">Version du ' + fmtTime(h.ts) + '</span><span class="r-meta">' + words + ' mots</span>';
+      const btn = document.createElement('button');
+      btn.className = 'chip-btn';
+      btn.textContent = 'Restaurer';
+      btn.addEventListener('click', () => {
+        if (!confirm('Restaurer cette version ? Le contenu actuel sera d\'abord sauvegardé dans l\'historique.')) return;
+        commitSave();
+        page.innerHTML = h.html;
+        if (h.title) docTitle.value = h.title;
+        commitSave();
+        updateCounts();
+        refreshPagesDebounced();
+        closeFileDrawer();
+      });
+      row.append(info, btn);
+      list.appendChild(row);
+    });
+  }
+
+  function renderInfo() {
+    const g = document.getElementById('infoGrid');
+    const text = page.innerText.trim();
+    const words = text ? text.split(/\s+/).length : 0;
+    const chars = page.innerText.replace(/\n/g, '').length;
+    const d = readDocs()[docId] || {};
+    const rows = [
+      ['Titre', docTitle.value],
+      ['Mots', words],
+      ['Caractères', chars],
+      ['Pages', pageCountOf()],
+      ['Police', docFontLabel.textContent],
+      ['Dernière modification', d.ts ? fmtTime(d.ts) : '—']
+    ];
+    g.innerHTML = rows.map(r => '<span class="k">' + escapeHtml(String(r[0])) + '</span><span>' + escapeHtml(String(r[1])) + '</span>').join('');
+  }
+
+  async function shareDoc() {
+    closeFileDrawer();
+    const text = page.innerText;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: docTitle.value, text: text.slice(0, 2000) });
+        return;
+      } catch (e) {
+        if (e && e.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      alert('Contenu copié dans le presse-papiers — colle-le où tu veux le partager.');
+    } catch (e) {
+      prompt('Copie le texte ci-dessous pour le partager :', text.slice(0, 1000));
+    }
   }
 
   fileInput.addEventListener('change', async () => {
@@ -1929,7 +2345,37 @@
     if (e.target.value === 'mistral') {
       document.getElementById('cfgUrl').value = 'https://api.mistral.ai/v1/chat/completions';
       document.getElementById('cfgModel').value = 'mistral-small-latest';
+    } else if (e.target.value === 'groq') {
+      document.getElementById('cfgUrl').value = 'https://api.groq.com/openai/v1/chat/completions';
+      document.getElementById('cfgModel').value = 'llama-3.3-70b-versatile';
     }
+  });
+
+  document.getElementById('cfgLoadModels').addEventListener('click', async () => {
+    const list = document.getElementById('cfgModelList');
+    const btn = document.getElementById('cfgLoadModels');
+    const base = document.getElementById('cfgUrl').value.trim().replace(/\/chat\/completions\/?$/, '');
+    btn.disabled = true;
+    btn.textContent = '…';
+    try {
+      const res = await fetch(base + '/models', {
+        headers: { 'Authorization': 'Bearer ' + document.getElementById('cfgKey').value.trim() }
+      });
+      if (!res.ok) throw new Error('Erreur ' + res.status);
+      const data = await res.json();
+      const ids = (data.data || []).map(m => m.id).sort();
+      if (!ids.length) throw new Error('aucun modèle retourné');
+      list.innerHTML = '<option value="">' + ids.length + ' modèle(s) chargé(s) — choisis-en un</option>' +
+        ids.map(id => '<option value="' + escapeHtml(id) + '">' + escapeHtml(id) + '</option>').join('');
+    } catch (err) {
+      list.innerHTML = '<option value="">Échec : ' + escapeHtml(err.message) + '</option>';
+    }
+    btn.disabled = false;
+    btn.textContent = 'Charger';
+  });
+
+  document.getElementById('cfgModelList').addEventListener('change', e => {
+    if (e.target.value) document.getElementById('cfgModel').value = e.target.value;
   });
   document.getElementById('cfgSave').addEventListener('click', () => {
     aiCfg = {
