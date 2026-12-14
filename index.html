@@ -322,17 +322,18 @@
   .dl-menu .dl-title:hover { background: transparent; }
 
   /* ---------- Menu Fichier ---------- */
-  .drawer-backdrop { position: fixed; inset: 0; background: rgba(20,22,26,.3); display: none; z-index: 55; }
+  .drawer-backdrop { position: fixed; inset: 0; background: transparent; display: none; z-index: 60; }
   .drawer-backdrop.open { display: block; }
   .file-drawer {
     position: absolute;
-    top: 0;
-    left: 0;
-    bottom: 0;
+    top: 92px;
+    left: 12px;
     width: 400px;
-    max-width: 94vw;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 110px);
     background: var(--surface);
-    border-radius: 0 var(--radius) var(--radius) 0;
+    border-radius: var(--radius);
+    box-shadow: var(--pop);
     display: flex;
     flex-direction: column;
     padding: 16px 18px;
@@ -2306,6 +2307,7 @@
 
   document.getElementById('btnFile').addEventListener('click', openFileDrawer);
   document.getElementById('fileDrawerClose').addEventListener('click', closeFileDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFileDrawer(); });
   fileDrawer.addEventListener('click', e => {
     if (e.target === fileDrawer) closeFileDrawer();
   });
