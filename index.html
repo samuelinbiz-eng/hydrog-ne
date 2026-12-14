@@ -109,21 +109,116 @@
   }
   .action-chip button:hover { filter: brightness(0.96); }
   .action-chip button.applied { background: #e7f6ec; color: #12813e; cursor: default; }
-  .chat-input { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; }
-  .chat-input textarea {
+  .input-capsule {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    background: var(--hover);
+    border-radius: var(--radius);
+    padding: 5px 5px 5px 6px;
+  }
+  .input-capsule textarea {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
     font: inherit;
     font-size: 13px;
     resize: none;
-    border: none;
-    border-radius: var(--radius);
-    padding: 11px 14px;
-    height: 64px;
-    outline: none;
-    background: var(--hover);
+    height: 56px;
+    padding: 9px 4px 9px 10px;
     color: var(--text);
   }
-  .chat-input textarea:focus { background: #eef0f3; }
-  .chat-send { align-self: flex-end; }
+  .send-btn {
+    width: 34px;
+    height: 34px;
+    border: none;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .send-btn:disabled { opacity: .5; cursor: default; }
+  .send-btn svg { width: 15px; height: 15px; }
+  .btn.icon-only { padding: 7px; }
+
+  /* ---------- Mini-chat de sélection ---------- */
+  .mini-chat {
+    position: fixed;
+    width: 320px;
+    max-width: calc(100vw - 20px);
+    background: var(--surface);
+    border-radius: var(--radius);
+    z-index: 45;
+    transform: translate(-50%, calc(-100% - 10px));
+    display: none;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .mini-chat.open { display: flex; }
+  .mini-chat.below { transform: translate(-50%, 10px); }
+  .mini-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 6px 6px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+  }
+  .mini-msgs { display: flex; flex-direction: column; gap: 8px; padding: 4px 12px; max-height: 240px; overflow-y: auto; }
+  .mini-msgs .msg { font-size: 12.5px; padding: 8px 11px; }
+  .mini-input {
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    margin: 8px 10px 10px;
+    background: var(--hover);
+    border-radius: var(--radius);
+    padding: 4px 4px 4px 2px;
+  }
+  .mini-input textarea {
+    flex: 1;
+    border: none;
+    background: transparent;
+    outline: none;
+    font: inherit;
+    font-size: 12.5px;
+    resize: none;
+    height: 32px;
+    padding: 8px 8px;
+    color: var(--text);
+  }
+  .mini-input .send-btn { width: 30px; height: 30px; }
+
+  /* ---------- Réflexion ---------- */
+  .thinking { margin: 0 0 6px; font-size: 12px; }
+  .thinking summary {
+    cursor: pointer;
+    font-weight: 700;
+    color: var(--accent);
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .thinking summary::before { content: '◆'; font-size: 9px; transition: transform .15s ease; }
+  .thinking[open] summary::before { transform: rotate(90deg); }
+  .thinking-body {
+    margin-top: 6px;
+    white-space: pre-wrap;
+    color: var(--muted);
+    line-height: 1.5;
+    background: rgba(47,111,237,.06);
+    border-radius: 10px;
+    padding: 8px 10px;
+  }
+  .check-row { display: flex; align-items: center; gap: 8px; }
+  .check-row input { width: auto; padding: 0; accent-color: var(--accent); }
+  .check-row label { font-size: 12.5px; color: var(--text); font-weight: 600; margin: 0; display: inline; }
   .chat-empty { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 30px; padding: 0 12px; line-height: 1.6; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(20,22,26,.4); display: none; align-items: center; justify-content: center; z-index: 50; }
   .modal-backdrop.open { display: flex; }
@@ -341,8 +436,12 @@
       <div class="chat-empty">Demande par exemple :<br>« résume ce document », « continue ce paragraphe », « corrige l'orthographe », « écris une intro sur… »<br><br>L'assistant lit ton document et peut te proposer des modifications à appliquer en un clic.</div>
     </div>
     <div class="chat-input">
-      <textarea id="chatText" placeholder="Écris à l'assistant… (Entrée pour envoyer)"></textarea>
-      <button class="btn primary chat-send" id="chatSend">Envoyer</button>
+      <div class="input-capsule">
+        <textarea id="chatText" placeholder="Écris à l'assistant… (Entrée pour envoyer)"></textarea>
+        <button class="send-btn" id="chatSend" title="Envoyer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
     </div>
   </aside>
 
@@ -359,9 +458,8 @@
     <input class="doc-title" id="docTitle" value="Document sans titre" spellcheck="false">
     <span class="save-state" id="saveState">Enregistré</span>
     <div class="spacer"></div>
-    <button class="btn" id="btnPrint">
+    <button class="btn icon-only" id="btnPrint" title="Imprimer">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-      Imprimer
     </button>
     <button class="btn primary" id="btnDownload">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
@@ -469,6 +567,23 @@
 
 </div>
 
+<div class="mini-chat" id="miniChat">
+  <div class="mini-head">
+    Modifier la sélection
+    <div class="spacer"></div>
+    <button class="tool" id="miniClose" title="Fermer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="mini-msgs" id="miniMsgs"></div>
+  <div class="mini-input">
+    <textarea id="miniText" placeholder="Que modifier ? (Entrée pour envoyer)"></textarea>
+    <button class="send-btn" id="miniSend" title="Envoyer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+    </button>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="settingsModal">
   <div class="modal">
     <h3>Connexion IA</h3>
@@ -493,6 +608,10 @@
       <label>Clé API</label>
       <input id="cfgKey" type="password" placeholder="Colle ta clé API ici">
       <p class="modal-hint">La clé reste dans ton navigateur (localStorage) et n'est envoyée qu'à l'API choisie. Pour Mistral : console.mistral.ai → API Keys.</p>
+    </div>
+    <div class="check-row">
+      <input type="checkbox" id="cfgThink" checked>
+      <label for="cfgThink">Réflexion approfondie (analyse chaque message en 2 étapes)</label>
     </div>
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button class="btn" id="cfgCancel">Annuler</button>
@@ -767,6 +886,44 @@
     chatMsgs.scrollTop = chatMsgs.scrollHeight;
   }
 
+  function reflectionPrompt() {
+    return 'Tu es le module de réflexion de l\'assistant d\'écriture d\'Hydrogen. Analyse le dernier message de l\'utilisateur pour bien le comprendre avant de répondre.\n' +
+      'Document actuel :\n"""\n' + docContext() + '\n"""\n' +
+      'Produis une analyse brève (3 à 6 points) :\n' +
+      '- l\'intention réelle derrière le message, y compris ce qui est implicite\n' +
+      '- les ambiguïtés éventuelles et comment tu choisis de les résoudre\n' +
+      '- ce que contient le document à cet endroit et le contexte à respecter\n' +
+      '- l\'action à entreprendre, avec la commande JSON adaptée le cas échéant (insert, append, replace_all)\n' +
+      '- le ton et le style à adopter\n' +
+      'Réponds en français, en texte brut, sans te présenter et sans répondre à la demande elle-même : tu prépares seulement le terrain.';
+  }
+
+  function addThinking(bubble, plan) {
+    const wrap = document.createElement('details');
+    wrap.className = 'thinking';
+    const summary = document.createElement('summary');
+    summary.textContent = 'Réflexion';
+    const body = document.createElement('div');
+    body.className = 'thinking-body';
+    body.textContent = plan.trim();
+    wrap.append(summary, body);
+    bubble.appendChild(wrap);
+  }
+
+  async function askAI(messages) {
+    const res = await fetch(aiCfg.url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiCfg.key },
+      body: JSON.stringify({ model: aiCfg.model, temperature: 0.6, messages })
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => '');
+      throw new Error('Erreur API ' + res.status + (detail ? ' — ' + detail.slice(0, 140) : ''));
+    }
+    const data = await res.json();
+    return (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+  }
+
   async function sendChat() {
     const text = chatText.value.trim();
     if (!text || chatBusy) return;
@@ -778,27 +935,26 @@
     chatText.value = '';
     addBubble('user', text);
     chatHistory.push({ role: 'user', content: text });
-    const pending = addBubble('ai', 'Réflexion…');
+    const pending = addBubble('ai', aiCfg.think === false ? 'Réflexion…' : 'Analyse du message…');
     chatBusy = true;
     document.getElementById('chatSend').disabled = true;
     try {
-      const res = await fetch(aiCfg.url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiCfg.key },
-        body: JSON.stringify({
-          model: aiCfg.model,
-          temperature: 0.6,
-          messages: [{ role: 'system', content: systemPrompt() }, ...chatHistory.slice(-16)]
-        })
-      });
-      if (!res.ok) {
-        const detail = await res.text().catch(() => '');
-        throw new Error('Erreur API ' + res.status + (detail ? ' — ' + detail.slice(0, 140) : ''));
+      let answerBubble = pending;
+      let plan = '';
+      if (aiCfg.think !== false) {
+        pending.textContent = 'Analyse du message…';
+        plan = await askAI([
+          { role: 'system', content: reflectionPrompt() },
+          ...chatHistory.slice(-8)
+        ]);
+        pending.textContent = '';
+        addThinking(pending, plan);
+        answerBubble = addBubble('ai', 'Rédaction…');
       }
-      const data = await res.json();
-      const full = (data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content) || '';
+      const sys = systemPrompt() + (plan ? '\n\nAnalyse préparatoire :\n"""\n' + plan + '\n"""' : '');
+      const full = await askAI([{ role: 'system', content: sys }, ...chatHistory.slice(-16)]);
       chatHistory.push({ role: 'assistant', content: full });
-      renderAiMessage(pending, full);
+      renderAiMessage(answerBubble, full);
     } catch (err) {
       pending.className = 'msg err';
       pending.textContent = 'Connexion impossible : ' + err.message;
@@ -821,6 +977,7 @@
     document.getElementById('cfgUrl').value = aiCfg.url;
     document.getElementById('cfgModel').value = aiCfg.model;
     document.getElementById('cfgKey').value = aiCfg.key;
+    document.getElementById('cfgThink').checked = aiCfg.think !== false;
     settingsModal.classList.add('open');
   }
   document.getElementById('chatSettings').addEventListener('click', openSettings);
@@ -835,7 +992,8 @@
     aiCfg = {
       url: document.getElementById('cfgUrl').value.trim() || DEFAULT_CFG.url,
       model: document.getElementById('cfgModel').value.trim() || DEFAULT_CFG.model,
-      key: document.getElementById('cfgKey').value.trim()
+      key: document.getElementById('cfgKey').value.trim(),
+      think: document.getElementById('cfgThink').checked
     };
     localStorage.setItem(CHAT_CFG_KEY, JSON.stringify(aiCfg));
     settingsModal.classList.remove('open');
@@ -843,6 +1001,178 @@
   });
   settingsModal.addEventListener('click', e => {
     if (e.target === settingsModal) settingsModal.classList.remove('open');
+  });
+
+  /* ---------- Mini-chat de sélection ---------- */
+  const miniChat = document.getElementById('miniChat');
+  const miniMsgs = document.getElementById('miniMsgs');
+  const miniText = document.getElementById('miniText');
+  let savedRange = null;
+  let selectedText = '';
+  let miniBusy = false;
+
+  function getPageSelection() {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null;
+    const range = sel.getRangeAt(0);
+    if (!page.contains(range.commonAncestorContainer)) return null;
+    const text = sel.toString().trim();
+    if (!text) return null;
+    return { range: range.cloneRange(), rect: range.getBoundingClientRect(), text };
+  }
+
+  function showMiniChat() {
+    const info = getPageSelection();
+    if (!info) {
+      hideMiniChat();
+      return;
+    }
+    savedRange = info.range;
+    selectedText = info.text;
+    const below = info.rect.top < 240;
+    miniChat.classList.add('open');
+    miniChat.classList.toggle('below', below);
+    const half = Math.min(170, window.innerWidth / 2);
+    const x = Math.min(Math.max(info.rect.left + info.rect.width / 2, half + 10), window.innerWidth - half - 10);
+    miniChat.style.left = x + 'px';
+    miniChat.style.top = (below ? info.rect.bottom : info.rect.top) + 'px';
+  }
+
+  function hideMiniChat() {
+    miniChat.classList.remove('open');
+  }
+
+  document.addEventListener('mouseup', e => {
+    if (miniChat.contains(e.target) || settingsModal.contains(e.target)) return;
+    setTimeout(showMiniChat, 10);
+  });
+  document.addEventListener('keyup', e => {
+    if (miniChat.contains(document.activeElement) || chatPanel.contains(document.activeElement)) return;
+    if (e.key === 'Escape') {
+      hideMiniChat();
+      return;
+    }
+    if (e.shiftKey || e.key.startsWith('Arrow')) setTimeout(showMiniChat, 10);
+  });
+  window.addEventListener('scroll', hideMiniChat, true);
+
+  function miniBubble(cls, text) {
+    const d = document.createElement('div');
+    d.className = 'msg ' + cls;
+    d.textContent = text;
+    miniMsgs.appendChild(d);
+    miniMsgs.scrollTop = miniMsgs.scrollHeight;
+    return d;
+  }
+
+  function miniSystemPrompt() {
+    const doc = page.innerText.trim().slice(0, 2000);
+    return 'Tu es l\'assistant d\'écriture intégré à Hydrogen. L\'utilisateur a sélectionné un passage de son document et demande une modification ciblée.\n' +
+      'Document (extrait) :\n"""\n' + doc + '\n"""\n' +
+      'Passage sélectionné :\n"""\n' + selectedText.slice(0, 3000) + '\n"""\n' +
+      'Pour proposer le passage modifié, émets un bloc ```json {"action":"replace_selection","text":"…"}.\n' +
+      'Tu peux aussi utiliser {"action":"insert","text":"…"} pour insérer du texte juste après la sélection.\n' +
+      'Hors du bloc JSON, explique ta proposition en une phrase. Réponds en français, de façon concise.';
+  }
+
+  function applySelectionAction(a) {
+    if ((a.action === 'replace_selection' || a.action === 'insert') && savedRange) {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      if (a.action === 'replace_selection') {
+        sel.addRange(savedRange);
+      } else {
+        const after = document.createRange();
+        after.setStart(savedRange.endContainer, savedRange.endOffset);
+        after.collapse(true);
+        sel.addRange(after);
+      }
+      page.focus();
+      document.execCommand('insertText', false, a.text || '');
+      try {
+        savedRange = window.getSelection().getRangeAt(0).cloneRange();
+      } catch (e) {}
+    } else {
+      applyAction(a);
+    }
+    scheduleSave();
+    updateCounts();
+  }
+
+  function renderMiniMessage(bubble, full) {
+    const blocks = [...full.matchAll(/```json\s*([\s\S]*?)```/g)].map(m => m[1]);
+    const display = full.replace(/```json[\s\S]*?```/g, '').trim();
+    bubble.textContent = display || (blocks.length ? 'Voici ma proposition :' : '(réponse vide)');
+    const labels = { replace_selection: 'Remplacer la sélection', insert: 'Insérer après la sélection', append: 'Ajouter à la fin' };
+    blocks.forEach(b => {
+      let parsed;
+      try { parsed = JSON.parse(b); } catch (e) { return; }
+      (Array.isArray(parsed) ? parsed : [parsed]).forEach(a => {
+        if (!a || !a.action || typeof a.text !== 'string') return;
+        let wrap = bubble.querySelector('.msg-actions');
+        if (!wrap) {
+          wrap = document.createElement('div');
+          wrap.className = 'msg-actions';
+          bubble.appendChild(wrap);
+        }
+        const chip = document.createElement('div');
+        chip.className = 'action-chip';
+        const span = document.createElement('span');
+        span.textContent = labels[a.action] || a.action;
+        const btn = document.createElement('button');
+        btn.textContent = 'Appliquer';
+        btn.addEventListener('click', () => {
+          applySelectionAction(a);
+          btn.textContent = 'Appliqué ✓';
+          btn.classList.add('applied');
+          btn.disabled = true;
+        });
+        chip.append(span, btn);
+        wrap.appendChild(chip);
+      });
+    });
+    miniMsgs.scrollTop = miniMsgs.scrollHeight;
+  }
+
+  async function sendMini() {
+    const text = miniText.value.trim();
+    if (!text || miniBusy) return;
+    if (!aiCfg.key) {
+      openSettings();
+      miniBubble('err', 'Connecte d\'abord une clé API pour activer l\'assistant.');
+      return;
+    }
+    if (!savedRange || !selectedText) {
+      hideMiniChat();
+      return;
+    }
+    miniText.value = '';
+    miniBubble('user', text);
+    const pending = miniBubble('ai', 'Réflexion…');
+    miniBusy = true;
+    document.getElementById('miniSend').disabled = true;
+    try {
+      const full = await askAI([
+        { role: 'system', content: miniSystemPrompt() },
+        { role: 'user', content: text }
+      ]);
+      renderMiniMessage(pending, full);
+    } catch (err) {
+      pending.className = 'msg err';
+      pending.textContent = 'Connexion impossible : ' + err.message;
+    } finally {
+      miniBusy = false;
+      document.getElementById('miniSend').disabled = false;
+    }
+  }
+
+  document.getElementById('miniSend').addEventListener('click', sendMini);
+  document.getElementById('miniClose').addEventListener('click', hideMiniChat);
+  miniText.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMini();
+    }
   });
 </script>
 </body>
