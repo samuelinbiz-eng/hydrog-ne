@@ -653,6 +653,10 @@
     .statusbar { gap: 12px; padding: 6px 12px; }
     .chat { left: 10px; right: 10px; width: auto; bottom: 74px; height: min(62dvh, 520px); }
     .pages-bar { top: 108px; }
+
+  @media (min-width: 1025px) {
+    #chatClose { display: none; }
+  }
     .fab { left: 12px; bottom: 14px; }
   }
 </style>
@@ -1674,14 +1678,24 @@
 
   const chatFab = document.getElementById('chatFab');
 
+  function isDesktop() {
+    return window.innerWidth > 1024;
+  }
+
+  let chatOpen = true;
+
   function setChatOpen(open) {
+    if (isDesktop()) open = true;
+    chatOpen = open;
     chatPanel.classList.toggle('hidden', !open);
-    chatFab.classList.toggle('hidden', open);
+    chatFab.classList.toggle('hidden', open || isDesktop());
     localStorage.setItem(CHAT_OPEN_KEY, open ? '1' : '0');
   }
 
   const storedOpen = localStorage.getItem(CHAT_OPEN_KEY);
   setChatOpen(storedOpen === null ? window.innerWidth > 700 : storedOpen === '1');
+
+  window.addEventListener('resize', () => setChatOpen(chatOpen));
 
   document.getElementById('chatClose').addEventListener('click', () => setChatOpen(false));
   chatFab.addEventListener('click', () => {
