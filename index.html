@@ -1011,6 +1011,11 @@
   .home-row .h-more { border: none; background: transparent; color: var(--muted); width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; cursor: pointer; flex-shrink: 0; }
   .home-row .h-more:hover { background: var(--border); color: var(--text); }
   .home-empty { margin-top: 90px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.7; }
+  .home-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; }
+  .home-chip { border: none; background: var(--hover); color: var(--text); font: inherit; font-size: 12px; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+  .home-chip:hover { background: var(--accent-soft); color: var(--accent); }
+  .home-chip.on { background: var(--accent); color: #fff; }
+  .home-fsep { width: 1px; height: 18px; background: var(--border); margin: 0 8px; }
 </style>
 </head>
 <body>
@@ -1026,7 +1031,10 @@
       Nouveau document
     </button>
   </header>
-  <main class="home-body" id="homeList"></main>
+  <main class="home-body">
+    <div class="home-filters" id="homeFilters"></div>
+    <div id="homeList"></div>
+  </main>
 </div>
 
 <div class="app">
@@ -1574,7 +1582,7 @@
   function commitSave() {
     const docs = readDocs();
     const prev = docs[docId] || {};
-    const meta = { html: page.innerHTML, title: docTitle.value, font: page.style.fontFamily || '', size: page.style.fontSize || '', ts: Date.now() };
+    const meta = { html: page.innerHTML, title: docTitle.value, font: page.style.fontFamily || '', size: page.style.fontSize || '', ts: Date.now(), created: prev.created || prev.ts || Date.now(), opened: prev.opened || prev.ts || Date.now() };
     docs[docId] = meta;
     try {
       localStorage.setItem(STORE_KEY, JSON.stringify(docs));
@@ -2379,7 +2387,12 @@
     commitSave();
     docId = id;
     localStorage.setItem(DOCID_KEY, id);
-    const d = readDocs()[id] || {};
+    const docsAll = readDocs();
+    const d = docsAll[id] || {};
+    if (d.html !== undefined) {
+      d.opened = Date.now();
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(docsAll)); } catch (e) {}
+    }
     page.innerHTML = d.html || '';
     docTitle.value = d.title || 'Document sans titre';
     applySavedFont(d.font || '', d.size || '');
@@ -4157,7 +4170,42 @@
   /* ---------- Page d'accueil ---------- */
   const homeList = document.getElementById('homeList');
   const homeSearch = document.getElementById('homeSearch');
+  const homeFilters = document.getElementById('homeFilters');
   let homeQuery = '';
+  let homeDateType = 'mod';
+  let homePeriod = 'all';
+
+  const DATE_TYPES = [
+    ['mod', 'Modifi\u00e9 le'],
+    ['created', 'Cr\u00e9\u00e9 le'],
+    ['opened', 'Ouvert le']
+  ];
+  const PERIODS = [
+    ['all', 'Toutes les dates'],
+    ['7', '7 derniers jours'],
+    ['30', '30 derniers jours'],
+    ['before', 'Avant']
+  ];
+  function renderHomeFilters() {
+    homeFilters.innerHTML = '';
+    DATE_TYPES.forEach(function (pair) {
+      const c = document.createElement('button');
+      c.className = 'home-chip' + (homeDateType === pair[0] ? ' on' : '');
+      c.textContent = pair[1];
+      c.addEventListener('click', function () { homeDateType = pair[0]; renderHomeFilters(); renderHome(); });
+      homeFilters.appendChild(c);
+    });
+    const sep = document.createElement('span');
+    sep.className = 'home-fsep';
+    homeFilters.appendChild(sep);
+    PERIODS.forEach(function (pair) {
+      const c = document.createElement('button');
+      c.className = 'home-chip' + (homePeriod === pair[0] ? ' on' : '');
+      c.textContent = pair[1];
+      c.addEventListener('click', function () { homePeriod = pair[0]; renderHomeFilters(); renderHome(); });
+      homeFilters.appendChild(c);
+    });
+  }
 
   function homeGo() { document.body.classList.add('home-open'); renderHome(); }
   function homeLeave() { document.body.classList.remove('home-open'); }
@@ -4172,9 +4220,20 @@
     if (d < 30 * 86400000) return 'Les 30 jours pr\u00e9c\u00e9dents';
     return 'Avant';
   }
+  function homeField(id) {
+    const m = readDocs()[id] || {};
+    if (homeDateType === 'created') return m.created || m.ts || 0;
+    if (homeDateType === 'opened') return m.opened || m.ts || 0;
+    return m.ts || 0;
+  }
   function renderHome() {
     const docs = readDocs();
-    let arr = Object.keys(docs).map(id => ({ id, title: docs[id].title || 'Document sans titre', ts: docs[id].ts || 0 }));
+    let arr = Object.keys(docs).map(id => ({ id, title: docs[id].title || 'Document sans titre' }));
+    arr.forEach(function (d) { d.ts = homeField(d.id); });
+    const nowTs = Date.now();
+    if (homePeriod === '7') arr = arr.filter(d => d.ts >= nowTs - 7 * 86400000);
+    else if (homePeriod === '30') arr = arr.filter(d => d.ts >= nowTs - 30 * 86400000);
+    else if (homePeriod === 'before') arr = arr.filter(d => d.ts < nowTs - 30 * 86400000);
     arr.sort((a, b) => b.ts - a.ts);
     if (homeQuery) arr = arr.filter(d => d.title.toLowerCase().indexOf(homeQuery.toLowerCase()) !== -1);
     homeList.innerHTML = '';
@@ -4199,7 +4258,7 @@
       bucket.items.forEach(d => {
         const row = document.createElement('div');
         row.className = 'home-row';
-        row.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="h-info"><span class="h-title">' + escapeHtml(d.title) + '</span><span class="h-meta">moi \u00b7 Derni\u00e8re ouverture : ' + fmtHomeDate(d.ts) + '</span></span>';
+        row.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="h-info"><span class="h-title">' + escapeHtml(d.title) + '</span><span class="h-meta">moi \u00b7 ' + (DATE_TYPES.find(x => x[0] === homeDateType)[1]) + ' ' + fmtHomeDate(d.ts) + '</span></span>';
         row.addEventListener('click', () => { homeLeave(); openDoc(d.id); });
         const more = document.createElement('button');
         more.className = 'h-more';
@@ -4253,6 +4312,7 @@
     });
   }
   homeSearch.addEventListener('input', () => { homeQuery = homeSearch.value; renderHome(); });
+  renderHomeFilters();
   document.getElementById('homeNew').addEventListener('click', () => { homeLeave(); createDoc('vierge'); });
   document.getElementById('btnHome').addEventListener('click', homeGo);
   homeGo();
