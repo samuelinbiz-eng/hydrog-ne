@@ -314,6 +314,8 @@
     flex-direction: column;
     z-index: 47;
     width: 240px;
+    max-height: calc(100dvh - 100px);
+    overflow-y: auto;
   }
   .dl-menu.open { display: flex; }
   .dl-menu button {
@@ -347,19 +349,28 @@
   .drawer-backdrop.open { display: block; }
   .file-drawer {
     position: absolute;
-    top: 92px;
+    top: 100px;
     left: 12px;
-    width: 400px;
+    width: 560px;
     max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 110px);
+    max-height: calc(100dvh - 120px);
     background: var(--surface);
     border-radius: var(--radius);
     box-shadow: var(--pop);
     display: flex;
     flex-direction: column;
-    padding: 16px 18px;
+    padding: 14px 14px 16px;
     overflow-y: auto;
   }
+  .file-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; align-items: start; }
+  .file-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .file-card { background: var(--bg); border-radius: 12px; padding: 10px 12px 12px; }
+  .file-grid section { margin-bottom: 0; }
+  .recents-scroll { max-height: 296px; overflow-y: auto; margin: 2px -4px 0; padding: 0 4px; }
+  .file-card.danger .file-btn { color: #d64545; }
+  .file-card.danger .file-btn svg { color: #d64545; }
+  .file-card.danger .file-btn:hover { background: rgba(214,69,69,.09); }
+  @media (max-width: 760px) { .file-grid { grid-template-columns: 1fr; } .recents-scroll { max-height: 220px; } }
   .brand-mark { display: grid; place-items: center; flex-shrink: 0; }
   .brand-mark img { height: 28px; display: block; }
 
@@ -454,7 +465,7 @@
   .chat-empty { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 30px; padding: 0 12px; line-height: 1.6; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(20,22,26,.4); display: none; align-items: center; justify-content: center; z-index: 50; }
   .modal-backdrop.open { display: flex; }
-  .modal { background: var(--surface); border-radius: var(--radius); padding: 20px; width: 400px; max-width: 92vw; display: flex; flex-direction: column; gap: 12px; }
+  .modal { background: var(--surface); border-radius: var(--radius); padding: 20px; width: 400px; max-width: 92vw; max-height: calc(100dvh - 32px); overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
   .modal h3 { margin: 0; font-size: 15px; }
   .modal label { font-size: 12px; font-weight: 600; color: var(--muted); display: block; margin: 0 0 4px; }
   .modal input, .modal select { width: 100%; font: inherit; font-size: 13px; padding: 9px 14px; border: none; border-radius: 999px; outline: none; background: var(--hover); color: var(--text); }
@@ -919,7 +930,7 @@
   .menu-btn { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 4px 7px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .menu-btn svg { width: 14px; height: 14px; color: var(--icon); flex-shrink: 0; }
   .menu-btn:hover, .menu-btn.open { background: var(--hover); }
-  .menu-pop { position: fixed; display: none; flex-direction: column; min-width: 240px; background: var(--surface); border-radius: 12px; box-shadow: var(--pop); padding: 6px; z-index: 60; }
+  .menu-pop { position: fixed; display: none; flex-direction: column; min-width: 240px; max-width: calc(100vw - 20px); max-height: calc(100dvh - 110px); overflow-y: auto; background: var(--surface); border-radius: 12px; box-shadow: var(--pop); padding: 6px; z-index: 60; }
   .menu-pop.open { display: flex; }
   .menu-pop button { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 10px; }
   .menu-pop button svg { width: 15px; height: 15px; color: var(--muted); flex-shrink: 0; }
@@ -1452,38 +1463,45 @@
       </button>
     </div>
     <div class="file-body">
-      <section>
-        <h4>Documents</h4>
-        <input class="file-search" id="docSearch" placeholder="Rechercher dans tous les documents…">
-        <div class="filter-row" id="filterRow"></div>
-        <div id="recentsList"></div>
-        <button class="file-btn" id="drawerOpenFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Ouvrir un fichier (.docx, .xlsx, .pptx, .txt…)</button>
-        <button class="file-btn" id="drawerZipExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>Sauvegarde ZIP de tous les documents</button>
-        <button class="file-btn" id="drawerZipImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><path d="M12 16v-6"/><path d="m9 13 3 3 3-3"/></svg>Restaurer une sauvegarde ZIP</button>
-      </section>
-      <section>
-        <h4>Organiser ce document</h4>
-        <div class="meta-row"><label>Dossier</label><input id="metaFolder" list="folderList" placeholder="Ex. Travail"><datalist id="folderList"></datalist></div>
-        <div class="meta-row"><label>Étiquettes</label><input id="metaTags" placeholder="urgent, brouillon…"></div>
-        <div class="filter-row">
-          <button class="filter-chip" id="metaStar">Épingler</button>
-          <button class="filter-chip" id="metaLock">Lecture seule</button>
-          <button class="filter-chip" id="metaPass">Mot de passe</button>
-          <button class="filter-chip" id="metaGoal">Objectif de mots</button>
+      <div class="file-grid">
+        <section class="file-card">
+          <h4>Documents</h4>
+          <input class="file-search" id="docSearch" placeholder="Rechercher dans tous les documents…">
+          <div class="filter-row" id="filterRow"></div>
+          <div id="recentsList" class="recents-scroll"></div>
+        </section>
+        <div class="file-col">
+          <section class="file-card">
+            <h4>Enregistrer &amp; exporter</h4>
+            <button class="file-btn" id="drawerSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Enregistrer (Ctrl+S)</button>
+            <button class="file-btn" id="drawerSaveAs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Enregistrer sous…</button>
+            <button class="file-btn" id="drawerPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Enregistrer au format PDF</button>
+            <button class="file-btn" id="drawerPrint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Imprimer</button>
+            <button class="file-btn" id="drawerShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Partager</button>
+          </section>
+          <section class="file-card">
+            <h4>Importer &amp; sauvegardes</h4>
+            <button class="file-btn" id="drawerOpenFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Ouvrir un fichier (.docx, .xlsx…)</button>
+            <button class="file-btn" id="drawerZipExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>Sauvegarde ZIP de tous les documents</button>
+            <button class="file-btn" id="drawerZipImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><path d="M12 16v-6"/><path d="m9 13 3 3 3-3"/></svg>Restaurer une sauvegarde ZIP</button>
+          </section>
+          <section class="file-card">
+            <h4>Organiser ce document</h4>
+            <div class="meta-row"><label>Dossier</label><input id="metaFolder" list="folderList" placeholder="Ex. Travail"><datalist id="folderList"></datalist></div>
+            <div class="meta-row"><label>Étiquettes</label><input id="metaTags" placeholder="urgent, brouillon…"></div>
+            <div class="filter-row">
+              <button class="filter-chip" id="metaStar">Épingler</button>
+              <button class="filter-chip" id="metaLock">Lecture seule</button>
+              <button class="filter-chip" id="metaPass">Mot de passe</button>
+              <button class="filter-chip" id="metaGoal">Objectif de mots</button>
+            </div>
+          </section>
+          <section class="file-card danger">
+            <h4>Zone sensible</h4>
+            <button class="file-btn" id="drawerCloseDoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Supprimer le document</button>
+          </section>
         </div>
-      </section>
-      <section>
-        <h4>Enregistrer & exporter</h4>
-        <button class="file-btn" id="drawerSave"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>Enregistrer (Ctrl+S)</button>
-        <button class="file-btn" id="drawerSaveAs"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Enregistrer sous…</button>
-        <button class="file-btn" id="drawerPdf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>Enregistrer au format PDF</button>
-        <button class="file-btn" id="drawerShare"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Partager</button>
-        <button class="file-btn" id="drawerPrint"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>Imprimer</button>
-      </section>
-      <section>
-        <h4>Document</h4>
-        <button class="file-btn" id="drawerCloseDoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Supprimer le document</button>
-      </section>
+      </div>
     </div>
   </aside>
 </div>
