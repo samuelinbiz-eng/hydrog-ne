@@ -257,6 +257,35 @@
   .find-actions .btn { padding: 5px 12px; font-size: 12px; background: var(--hover); }
   .find-actions .btn.primary { background: var(--accent); color: #fff; }
   .zoom-select { font: inherit; font-size: 12px; border: none; background: transparent; color: var(--muted); outline: none; cursor: pointer; }
+
+  /* ---------- Menu d'export ---------- */
+  .dl-menu {
+    position: absolute;
+    top: 54px;
+    right: 16px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 8px;
+    display: none;
+    flex-direction: column;
+    z-index: 47;
+    width: 240px;
+  }
+  .dl-menu.open { display: flex; }
+  .dl-menu button {
+    border: none;
+    background: transparent;
+    font: inherit;
+    font-size: 13px;
+    text-align: left;
+    padding: 9px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .dl-menu button:hover { background: var(--hover); }
+  .dl-menu .dl-title { font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 12px 6px; cursor: default; }
+  .dl-menu .dl-title:hover { background: transparent; }
   .chat-empty { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 30px; padding: 0 12px; line-height: 1.6; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(20,22,26,.4); display: none; align-items: center; justify-content: center; z-index: 50; }
   .modal-backdrop.open { display: flex; }
@@ -270,6 +299,7 @@
 
   /* ---------- Barre du haut ---------- */
   .topbar {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 10px;
@@ -510,7 +540,18 @@
     <button class="btn primary" id="btnDownload">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
       Télécharger
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
     </button>
+    <div class="dl-menu" id="dlMenu">
+      <span class="dl-title">Exporter vers</span>
+      <button id="dlDocx">Word (.docx)</button>
+      <button id="dlDoc">Word 97-2003 (.doc)</button>
+      <button id="dlXlsx">Excel (.xlsx)</button>
+      <button id="dlPptx">PowerPoint (.pptx)</button>
+      <button id="dlPdf">PDF (via l'impression)</button>
+      <button id="dlHtml">Page web (.html)</button>
+      <button id="dlTxt">Texte brut (.txt)</button>
+    </div>
   </div>
 
   <div class="toolbar">
@@ -690,7 +731,7 @@
   </div>
 </div>
 
-<input type="file" id="fileInput" accept=".txt,.html,.htm,.md" style="display:none">
+<input type="file" id="fileInput" accept=".txt,.html,.htm,.md,.doc,.docx,.xlsx,.xls,.csv,.pptx,.rtf" style="display:none">
 
 <div class="mini-chat" id="miniChat">
   <div class="mini-head">
@@ -745,6 +786,11 @@
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html-docx-js@0.3.1/dist/html-docx.js"></script>
 <script>
   const page = document.getElementById('page');
   const saveState = document.getElementById('saveState');
@@ -922,17 +968,113 @@
     setTimeout(() => w.print(), 400);
   });
 
-  document.getElementById('btnDownload').addEventListener('click', () => {
-    const html =
-      '<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' +
-      '<style>body{font-family:"Plus Jakarta Sans",Arial,sans-serif;line-height:1.7}</style></head><body>' +
-      page.innerHTML + '</body></html>';
-    const blob = new Blob(['\ufeff', html], { type: 'application/msword' });
+  /* ---------- Imports / Exports multi-formats ---------- */
+  const dlMenu = document.getElementById('dlMenu');
+  document.getElementById('btnDownload').addEventListener('click', e => {
+    e.stopPropagation();
+    dlMenu.classList.toggle('open');
+  });
+  document.addEventListener('click', e => {
+    if (!dlMenu.contains(e.target) && e.target.closest && !e.target.closest('#btnDownload')) dlMenu.classList.remove('open');
+  });
+
+  function baseName() {
+    return docTitle.value.replace(/[\\\/:*?"<>|]/g, '') || 'document';
+  }
+
+  function download(blob, name) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = docTitle.value.replace(/[\\/:*?"<>|]/g, '') + '.doc';
+    a.download = name;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  function fullHtml() {
+    return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>' + escapeHtml(docTitle.value) + '</title>' +
+      '<style>body{font-family:Inter,Arial,sans-serif;line-height:1.7;max-width:800px;margin:40px auto;padding:0 20px;color:#1c1e21}' +
+      'table{border-collapse:collapse;width:100%}td,th{border:1px solid #d9dce1;padding:6px 10px}</style></head><body>' +
+      page.innerHTML + '</body></html>';
+  }
+
+  function exportDoc() {
+    const html = '<html xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8">' +
+      '<style>body{font-family:Inter,Arial,sans-serif;line-height:1.7}</style></head><body>' +
+      page.innerHTML + '</body></html>';
+    download(new Blob(['\ufeff', html], { type: 'application/msword' }), baseName() + '.doc');
+  }
+
+  function exportDocx() {
+    if (window.htmlDocx && window.htmlDocx.asBlob) {
+      download(window.htmlDocx.asBlob(fullHtml()), baseName() + '.docx');
+    } else {
+      exportDoc();
+      alert('Module .docx indisponible (connexion ?). Export en .doc effectué à la place.');
+    }
+  }
+
+  function exportXlsx() {
+    if (!window.XLSX) {
+      alert('Module Excel indisponible (connexion ?).');
+      return;
+    }
+    const wb = XLSX.utils.book_new();
+    const tables = page.querySelectorAll('table');
+    tables.forEach((t, i) => {
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(t), 'Tableau ' + (i + 1));
+    });
+    const paras = [];
+    page.querySelectorAll('h1,h2,h3,p,li,blockquote').forEach(el => {
+      const t = el.innerText.trim();
+      if (t) paras.push([(el.tagName === 'LI' ? '• ' : '') + t]);
+    });
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(paras.length ? paras : [['(document vide)']]), 'Texte');
+    XLSX.writeFile(wb, baseName() + '.xlsx');
+  }
+
+  function exportPptx() {
+    if (!window.PptxGenJS) {
+      alert('Module PowerPoint indisponible (connexion ?).');
+      return;
+    }
+    const pptx = new PptxGenJS();
+    let title = docTitle.value || 'Présentation';
+    let lines = [];
+    let count = 0;
+    const flush = () => {
+      const s = pptx.addSlide();
+      s.addText(title, { x: 0.5, y: 0.35, w: 9, fontSize: 22, bold: true, color: '1F2937' });
+      if (lines.length) s.addText(lines.join('\n'), { x: 0.5, y: 1.15, w: 9, h: 4.2, fontSize: 14, color: '111827' });
+      lines = [];
+      count++;
+    };
+    page.querySelectorAll('h1,h2,h3,p,li,blockquote').forEach(el => {
+      const t = el.innerText.trim();
+      if (!t) return;
+      if (/^H[1-3]$/.test(el.tagName)) {
+        if (lines.length) flush();
+        title = t;
+      } else {
+        lines.push((el.tagName === 'LI' ? '• ' : '') + t);
+        if (lines.length >= 6) flush();
+      }
+    });
+    flush();
+    pptx.writeFile({ fileName: baseName() + '.pptx' });
+  }
+
+  document.getElementById('dlDocx').addEventListener('click', () => { dlMenu.classList.remove('open'); exportDocx(); });
+  document.getElementById('dlDoc').addEventListener('click', () => { dlMenu.classList.remove('open'); exportDoc(); });
+  document.getElementById('dlXlsx').addEventListener('click', () => { dlMenu.classList.remove('open'); exportXlsx(); });
+  document.getElementById('dlPptx').addEventListener('click', () => { dlMenu.classList.remove('open'); exportPptx(); });
+  document.getElementById('dlPdf').addEventListener('click', () => { dlMenu.classList.remove('open'); document.getElementById('btnPrint').click(); });
+  document.getElementById('dlHtml').addEventListener('click', () => {
+    dlMenu.classList.remove('open');
+    download(new Blob([fullHtml()], { type: 'text/html;charset=utf-8' }), baseName() + '.html');
+  });
+  document.getElementById('dlTxt').addEventListener('click', () => {
+    dlMenu.classList.remove('open');
+    download(new Blob(['\ufeff' + page.innerText], { type: 'text/plain;charset=utf-8' }), baseName() + '.txt');
   });
 
   /* ---------- Raccourcis ---------- */
@@ -1047,25 +1189,77 @@
 
   const fileInput = document.getElementById('fileInput');
   document.getElementById('btnOpen').addEventListener('click', () => fileInput.click());
-  fileInput.addEventListener('change', () => {
+
+  async function importPptx(arrayBuffer) {
+    const zip = await JSZip.loadAsync(arrayBuffer);
+    const names = Object.keys(zip.files)
+      .filter(n => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+      .sort((a, b) => parseInt(a.match(/\d+/)[0], 10) - parseInt(b.match(/\d+/)[0], 10));
+    let html = '';
+    for (const n of names) {
+      const xml = await zip.file(n).async('string');
+      const doc = new DOMParser().parseFromString(xml, 'application/xml');
+      const texts = [...doc.getElementsByTagName('a:t')].map(t => t.textContent.trim()).filter(Boolean);
+      html += '<h2>Diapositive ' + n.match(/\d+/)[0] + '</h2><p>' +
+        (texts.length ? texts.map(escapeHtml).join('<br>') : '(diapositive sans texte)') + '</p>';
+    }
+    return html || '<p>(aucune diapositive trouvée)</p>';
+  }
+
+  function importLegacyText(arrayBuffer) {
+    const raw = new TextDecoder('latin1').decode(arrayBuffer);
+    const cleaned = raw.replace(/[^\x20-\x7E\u00C0-\u017F\n\r\t]/g, ' ');
+    const chunks = cleaned.split(/\s{2,}|[\n\r]+/)
+      .map(s => s.trim())
+      .filter(s => s.length > 3 && /[a-zA-Zà-ÿ]{2}/.test(s));
+    return chunks.slice(0, 5000).join('\n');
+  }
+
+  fileInput.addEventListener('change', async () => {
     const file = fileInput.files[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const content = String(reader.result);
-      if (/\.html?$/i.test(file.name)) {
+    const ext = ((file.name.match(/\.([^.]+)$/) || ['', ''])[1]).toLowerCase();
+    docTitle.value = file.name.replace(/\.[^.]+$/, '');
+    try {
+      let html = '';
+      if (ext === 'docx') {
+        if (!window.mammoth) throw new Error('module .docx indisponible (connexion ?)');
+        const res = await mammoth.convertToHtml({ arrayBuffer: await file.arrayBuffer() });
+        html = res.value || '<p>(document vide)</p>';
+      } else if (ext === 'xlsx' || ext === 'xls') {
+        if (!window.XLSX) throw new Error('module tableur indisponible (connexion ?)');
+        const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+        html = wb.SheetNames.map(name =>
+          '<h2>' + escapeHtml(name) + '</h2>' + XLSX.utils.sheet_to_html(wb.Sheets[name])
+        ).join('');
+      } else if (ext === 'csv') {
+        if (!window.XLSX) throw new Error('module tableur indisponible (connexion ?)');
+        const wb = XLSX.read(await file.text(), { type: 'string' });
+        html = wb.SheetNames.map(name =>
+          '<h2>' + escapeHtml(name) + '</h2>' + XLSX.utils.sheet_to_html(wb.Sheets[name])
+        ).join('');
+      } else if (ext === 'pptx') {
+        if (!window.JSZip) throw new Error('module .pptx indisponible (connexion ?)');
+        html = await importPptx(await file.arrayBuffer());
+      } else if (ext === 'doc' || ext === 'rtf') {
+        const text = importLegacyText(await file.arrayBuffer());
+        html = '<p><em>Import approximatif : le format binaire ancien ' + ext.toUpperCase() +
+          ' ne permet pas une conversion parfaite. Pour un résultat fidèle, enregistre d\'abord le fichier en .docx depuis Word.</em></p><p>' +
+          text.split('\n').map(escapeHtml).join('</p><p>') + '</p>';
+      } else if (ext === 'html' || ext === 'htm') {
         const tpl = document.createElement('div');
-        tpl.innerHTML = content;
+        tpl.innerHTML = await file.text();
         tpl.querySelectorAll('script,style,link,meta,iframe,object,embed').forEach(el => el.remove());
-        page.innerHTML = tpl.innerHTML;
+        html = tpl.innerHTML;
       } else {
-        page.textContent = content;
+        html = '<p>' + (await file.text()).split('\n').map(escapeHtml).join('</p><p>') + '</p>';
       }
-      docTitle.value = file.name.replace(/\.[^.]+$/, '');
+      page.innerHTML = html;
       scheduleSave();
       updateCounts();
-    };
-    reader.readAsText(file);
+    } catch (err) {
+      alert('Impossible d\'ouvrir ce fichier : ' + err.message);
+    }
     fileInput.value = '';
   });
 
