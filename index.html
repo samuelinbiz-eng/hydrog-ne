@@ -428,15 +428,102 @@
 
   /* ---------- Zone de page ---------- */
   .canvas {
+    position: relative;
     flex: 1;
     overflow-y: auto;
     padding: 32px 16px 60px;
   }
 
+  /* ---------- Barre latérale des pages ---------- */
+  .pages-bar {
+    width: 44px;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+    flex-shrink: 0;
+    transition: width .18s ease;
+    overflow: hidden;
+  }
+  .pages-bar.expanded { width: 136px; }
+  .pages-toggle {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    color: #3c4043;
+    flex-shrink: 0;
+  }
+  .pages-toggle:hover { background: var(--hover); }
+  .pages-toggle svg { width: 16px; height: 16px; transition: transform .18s ease; }
+  .pages-bar.expanded .pages-toggle svg { transform: rotate(180deg); }
+  .pages-list {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px 8px;
+    overflow-y: auto;
+    width: 100%;
+    align-items: center;
+    flex: 1;
+  }
+  .pages-bar.expanded .pages-list { display: flex; }
+  .page-thumb {
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 12px;
+    width: 100%;
+  }
+  .page-thumb:hover { background: var(--hover); }
+  .page-thumb.active { background: var(--accent-soft); }
+  .thumb-frame {
+    width: 94px;
+    height: 133px;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 0 0 1px var(--border);
+    flex-shrink: 0;
+  }
+  .thumb-content {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 794px;
+    transform-origin: top left;
+    pointer-events: none;
+    background: var(--surface);
+    color: #1c1e21;
+  }
+  .thumb-num { font-size: 10.5px; color: var(--muted); }
+
+  .pages-overlay {
+    position: absolute;
+    pointer-events: none;
+  }
+  .break-line {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed #c4cad3;
+  }
+
   .page {
     width: 794px;
     max-width: 100%;
-    min-height: 1000px;
+    min-height: 1123px;
     margin: 0 auto;
     background: var(--surface);
     padding: 80px 90px;
@@ -491,7 +578,14 @@
 <body>
 <div class="app">
 
-  <aside class="chat" id="chatPanel">
+  <aside class="pages-bar" id="pagesBar">
+    <button class="pages-toggle" id="pagesToggle" title="Afficher les pages">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+    </button>
+    <div class="pages-list" id="pagesList"></div>
+  </aside>
+
+  <aside class="chat hidden" id="chatPanel">
     <div class="chat-head">
       <span class="dot-live"></span> Assistant IA
       <div class="spacer"></div>
@@ -692,8 +786,9 @@
     </button>
   </div>
 
-  <div class="canvas">
+  <div class="canvas" id="canvas">
     <div class="page" id="page" contenteditable="true" spellcheck="true" data-placeholder="Commencez à écrire…"></div>
+    <div class="pages-overlay" id="pagesOverlay"></div>
   </div>
 
   <div class="statusbar">
@@ -831,7 +926,7 @@
     document.getElementById('charCount').textContent = chars + (chars > 1 ? ' caractères' : ' caractère');
   }
 
-  page.addEventListener('input', () => { scheduleSave(); updateCounts(); });
+  page.addEventListener('input', () => { scheduleSave(); updateCounts(); refreshPagesDebounced(); });
   docTitle.addEventListener('input', scheduleSave);
 
   /* ---------- Commandes ---------- */
@@ -1175,7 +1270,109 @@
   /* ---------- Zoom ---------- */
   document.getElementById('zoomSelect').addEventListener('change', e => {
     page.style.zoom = e.target.value;
+    refreshPagesDebounced();
   });
+
+  /* ---------- Barre latérale des pages ---------- */
+  const PAGE_H = 1123;
+  const canvas = document.getElementById('canvas');
+  const pagesBar = document.getElementById('pagesBar');
+  const pagesList = document.getElementById('pagesList');
+  const pagesOverlay = document.getElementById('pagesOverlay');
+  let pagesRefreshTimer = null;
+  let pageCount = 0;
+
+  function refreshPagesDebounced() {
+    clearTimeout(pagesRefreshTimer);
+    pagesRefreshTimer = setTimeout(refreshPages, 400);
+  }
+
+  function pageCountOf() {
+    return Math.max(1, Math.min(30, Math.ceil(page.scrollHeight / PAGE_H)));
+  }
+
+  function refreshPages() {
+    const n = pageCountOf();
+    pageCount = n;
+    pagesList.innerHTML = '';
+    const s = 94 / 794;
+    for (let i = 0; i < n; i++) {
+      const btn = document.createElement('button');
+      btn.className = 'page-thumb' + (currentPageIndex() === i ? ' active' : '');
+      btn.title = 'Page ' + (i + 1);
+      const frame = document.createElement('span');
+      frame.className = 'thumb-frame';
+      const content = document.createElement('span');
+      content.className = 'thumb-content';
+      const clone = page.cloneNode(true);
+      clone.removeAttribute('id');
+      clone.style.width = '794px';
+      clone.style.minHeight = '0';
+      clone.style.zoom = '1';
+      clone.style.boxShadow = 'none';
+      clone.style.borderRadius = '0';
+      content.appendChild(clone);
+      content.style.transform = 'scale(' + s + ') translateY(' + (-i * PAGE_H) + 'px)';
+      const num = document.createElement('span');
+      num.className = 'thumb-num';
+      num.textContent = 'Page ' + (i + 1);
+      frame.appendChild(content);
+      btn.appendChild(frame);
+      btn.appendChild(num);
+      btn.addEventListener('click', () => gotoPage(i));
+      pagesList.appendChild(btn);
+    }
+    pagesOverlay.innerHTML = '';
+    pagesOverlay.style.top = page.offsetTop + 'px';
+    pagesOverlay.style.left = page.offsetLeft + 'px';
+    pagesOverlay.style.width = page.offsetWidth + 'px';
+    pagesOverlay.style.height = page.offsetHeight + 'px';
+    for (let i = 1; i < n; i++) {
+      const line = document.createElement('div');
+      line.className = 'break-line';
+      line.style.top = (i * PAGE_H) + 'px';
+      pagesOverlay.appendChild(line);
+    }
+  }
+
+  function currentPageIndex() {
+    const z = parseFloat(page.style.zoom || '1') || 1;
+    const rect = page.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    const rel = canvas.scrollTop + (rect.top - canvasRect.top);
+    const idx = Math.floor(Math.max(0, rel) / (PAGE_H * z));
+    return Math.min(idx, pageCount - 1);
+  }
+
+  function gotoPage(i) {
+    const z = parseFloat(page.style.zoom || '1') || 1;
+    const rect = page.getBoundingClientRect();
+    const canvasRect = canvas.getBoundingClientRect();
+    const target = canvas.scrollTop + (rect.top - canvasRect.top) + i * PAGE_H * z - 12;
+    canvas.scrollTo({ top: Math.max(0, target), behavior: 'smooth' });
+  }
+
+  let scrollTimer = null;
+  canvas.addEventListener('scroll', () => {
+    if (!pagesBar.classList.contains('expanded')) return;
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      const idx = currentPageIndex();
+      [...pagesList.children].forEach((el, i) => el.classList.toggle('active', i === idx));
+    }, 100);
+  });
+
+  function setPagesOpen(open) {
+    pagesBar.classList.toggle('expanded', open);
+    localStorage.setItem('hydrogen.pagesOpen', open ? '1' : '0');
+    if (open) refreshPages();
+  }
+
+  document.getElementById('pagesToggle').addEventListener('click', () => {
+    setPagesOpen(!pagesBar.classList.contains('expanded'));
+  });
+
+  window.addEventListener('resize', refreshPagesDebounced);
 
   /* ---------- Nouveau document & ouverture de fichier ---------- */
   document.getElementById('btnNew').addEventListener('click', () => {
@@ -1266,6 +1463,9 @@
   load();
   updateCounts();
   refreshToolbar();
+
+  setPagesOpen(localStorage.getItem('hydrogen.pagesOpen') === '1' && window.innerWidth > 700);
+  refreshPages();
 
   /* ---------- Chat IA ---------- */
   const chatPanel = document.getElementById('chatPanel');
