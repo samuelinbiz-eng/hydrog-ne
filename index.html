@@ -337,6 +337,21 @@
   .dl-menu button:hover svg { color: var(--accent); }
   .dl-menu .dl-title { font-size: 11px; font-weight: 700; color: var(--muted); padding: 4px 12px 6px; cursor: default; }
   #shareMenu { position: fixed; top: 90px; right: 16px; }
+
+  /* ---------- Barres d'outils contextuelles (menubar) ---------- */
+  .ctx-strip { display: none; align-items: center; gap: 1px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .ctx-strip::-webkit-scrollbar { display: none; }
+  body.ctx-open .toolbar > *:not(.ctx-strip) { display: none !important; }
+  body.ctx-open .toolbar .ctx-strip { display: flex; flex: 1 1 auto; }
+  body.ctx-open .toolbar.tb2.no-items { display: none; }
+  .menu-btn.active { background: var(--accent-soft); color: var(--accent); }
+  .menu-btn.active svg { color: var(--accent); }
+  .ctx-back { display: inline-flex; align-items: center; gap: 6px; border: none; background: transparent; color: var(--accent); font: inherit; font-size: 12.5px; font-weight: 600; padding: 5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .ctx-back:hover { background: var(--hover); }
+  .ctx-back svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .ctx-txt { border: none; background: transparent; color: var(--text); font: inherit; font-size: 12.5px; padding: 5px 10px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+  .ctx-txt:hover { background: var(--hover); }
+  .ctx-strip .tool svg { width: 16px; height: 16px; }
   #tbCollapse svg { transition: transform .15s ease; }
   #tbCollapse.collapsed svg { transform: rotate(180deg); }
   body.topbar-hidden .chat { top: 95px; }
@@ -5871,6 +5886,179 @@
       window.open(links[b.dataset.share], '_blank', 'noopener,width=680,height=560');
     }));
   }
+
+  /* ---------- Barres d'outils contextuelles ---------- */
+  const ic = inner => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + inner + '</svg>';
+  const ACT_ICONS = {
+    'cmd:undo': '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+    'cmd:redo': '<path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/>',
+    'cmd:cut': '<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/>',
+    'cmd:copy': '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+    '#btnPaste': '<path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/>',
+    'cmd:selectAll': '<rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="4 3"/><path d="M8 12h8M12 8v8"/>',
+    '#btnFind': '<circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/>',
+    'dm:rev': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+    'dm:cmt': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+    'dm:cmts': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 12.5h5"/>',
+    'dm:syn': '<polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
+    '#btnTheme': '<circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.2" y1="4.2" x2="6.3" y2="6.3"/><line x1="17.7" y1="17.7" x2="19.8" y2="19.8"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/><line x1="4.2" y1="19.8" x2="6.3" y2="17.7"/><line x1="17.7" y1="6.3" x2="19.8" y2="4.2"/>',
+    '#pagesToggle': '<rect x="5" y="3" width="14" height="18" rx="2"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>',
+    'dm:tocp': '<line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>',
+    'dm:focus': '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>',
+    'dm:width': '<path d="M3 12h18"/><polyline points="7 8 3 12 7 16"/><polyline points="17 8 21 12 17 16"/>',
+    'dm:autotheme': '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor" stroke="none"/>',
+    'dm:orient': '<polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
+    'dm:wm': '<path d="M12 2.7s6.5 7 6.5 11.3a6.5 6.5 0 0 1-13 0C5.5 9.7 12 2.7 12 2.7z"/>',
+    'dm:hf': '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/>',
+    'dm:book': '<path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/>',
+    'dm:nav': '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>',
+    'dm:linenums': '<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>',
+    'dm:bmlist': '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+    'dm:vdiff': '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="6" y1="9" x2="9" y2="9"/><line x1="15" y1="15" x2="18" y2="15"/>',
+    '#btnLink': '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
+    '#btnTable': '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/>',
+    '#btnImage': '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>',
+    '#btnHr': '<line x1="3" y1="12" x2="21" y2="12"/>',
+    'dm:cover': '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/>',
+    'dm:toc': '<line x1="8" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/>',
+    'dm:pbreak': '<line x1="3" y1="6" x2="21" y2="6" stroke-dasharray="3 3"/><line x1="3" y1="18" x2="21" y2="18" stroke-dasharray="3 3"/><line x1="12" y1="9" x2="12" y2="15"/>',
+    'dm:fn': '<path d="M12 4v16"/><path d="M5 8l14 8"/><path d="M19 8L5 16"/>',
+    'dm:check': '<rect x="4" y="4" width="16" height="16" rx="3"/><polyline points="8.5 12.5 11 15 16 9"/>',
+    'dm:multilist': '<line x1="4" y1="6" x2="10" y2="6"/><line x1="8" y1="12" x2="20" y2="12"/><line x1="8" y1="18" x2="20" y2="18"/><circle cx="5" cy="12" r="1"/><circle cx="5" cy="18" r="1"/>',
+    'dm:bm': '<path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
+    'dm:ref': '<circle cx="12" cy="12" r="8"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/>',
+    'dm:sig': '<path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
+    'dm:tab': '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="16" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/><path d="M12 9l3 3-3 3"/>',
+    'dm:caption': '<rect x="4" y="4" width="16" height="12" rx="2"/><line x1="4" y1="19" x2="20" y2="19"/>',
+    'dm:cont': '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.9 2.6 2.6.9-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9z"/>',
+    'cmd:bold': '<path d="M6 4h7a4 4 0 0 1 0 8H6z"/><path d="M6 12h8a4 4 0 0 1 0 8H6z"/>',
+    'cmd:italic': '<line x1="19" y1="4" x2="10" y2="4"/><line x1="14" y1="20" x2="5" y2="20"/><line x1="15" y1="4" x2="9" y2="20"/>',
+    'cmd:underline': '<path d="M6 3v7a6 6 0 0 0 12 0V3"/><line x1="4" y1="21" x2="20" y2="21"/>',
+    'cmd:strikeThrough': '<line x1="4" y1="12" x2="20" y2="12"/><path d="M16 6H9a3 3 0 0 0 0 6h6a3 3 0 0 1 0 6H7"/>',
+    'cmd:superscript': '<path d="M5 20l6-13 6 13"/><path d="M7 15h8"/><path d="M17 5h4l-4 5h4"/>',
+    'cmd:subscript': '<path d="M5 16l6-13 6 13"/><path d="M7 11h8"/><path d="M17 21l4-5"/><path d="M17 16h4v5"/>',
+    '#btnUnlink': '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/><line x1="4" y1="4" x2="20" y2="20"/>',
+    '#btnClearFormat': '<path d="M20 20H8.5l-4.2-4.2a2 2 0 0 1 0-2.8L13 4.3a2 2 0 0 1 2.8 0l4.9 4.9a2 2 0 0 1 0 2.8L13 20"/>',
+    'dm:spell': '<path d="M4 17l5-11 5 11"/><path d="M6 13h6"/><path d="M16 13l2 2 4-4"/>',
+    '#fontBtn': '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>',
+    'dm:size': '<path d="M4 20l6-13 6 13"/><path d="M6 15h8"/><path d="M17 9h5M19.5 6.5v5"/>',
+    'dm:lh': '<line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="18" x2="20" y2="18"/><line x1="4" y1="12" x2="14" y2="12"/><path d="M21 8l-2-2-2 2"/><path d="M17 16l2 2 2-2"/>',
+    'dm:case': '<path d="M3 17l5-11 5 11"/><path d="M5 13h6"/><path d="M14 11h6"/><path d="M17 8v6a3 3 0 0 1-6 0"/>',
+    '#hlBtn': '<path d="M15 4l5 5-8 8H7v-5z"/><line x1="4" y1="21" x2="20" y2="21"/>',
+    'dm:cols': '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="12" y1="4" x2="12" y2="20"/>',
+    'dm:pborder': '<rect x="4" y="3" width="16" height="18" rx="2" stroke-dasharray="3 3"/>',
+    'dm:spacing': '<path d="M6 3v18"/><path d="M3 6l3-3 3 3"/><path d="M3 18l3 3 3-3"/><line x1="12" y1="7" x2="20" y2="7"/><line x1="12" y1="12" x2="20" y2="12"/><line x1="12" y1="17" x2="20" y2="17"/>',
+    'dm:tabsize': '<path d="M4 12h13"/><polyline points="13 8 17 12 13 16"/><line x1="4" y1="5" x2="4" y2="19"/>',
+    'dm:tmerge': '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M12 3v4M12 17v4"/><path d="M10 5l2-2 2 2"/><path d="M10 19l2 2 2-2"/>',
+    'dm:tsplit': '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="12" y1="3" x2="12" y2="21"/>',
+    'dm:tsort': '<path d="M7 4v13"/><polyline points="3 13 7 17 11 13"/><path d="M17 20V7"/><polyline points="13 11 17 7 21 11"/>',
+    'dm:tsum': '<path d="M18 5H7l6 7-6 7h11"/>',
+    'dm:tzebra': '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="9" y1="3" x2="9" y2="21" stroke-dasharray="2 2"/><line x1="15" y1="3" x2="15" y2="21" stroke-dasharray="2 2"/>',
+    '#chatSettings': '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+    '#btnPrint': '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    'dm:goal': '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/>',
+    'dm:styles': '<circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15" r="1.2" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15" r="1.2" fill="currentColor" stroke="none"/>',
+    'dm:keys': '<rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>',
+    '#dmDuplicate': '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/><path d="M15 12v6M12 15h6"/>',
+    '#dmMerge': '<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 8v8M9 13l3 3 3-3"/>',
+    '#dmSplit': '<path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="M12 16V8M9 11l3-3 3 3"/>',
+    '#dmTemplate': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="13" y2="17"/>',
+    'dm:delTpl': '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    'dm:hist': '<circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 13.5"/>',
+    'dm:info': '<circle cx="12" cy="12" r="9"/><line x1="12" y1="11" x2="12" y2="16"/><circle cx="12" cy="8" r="0.5" fill="currentColor"/>',
+    'dm:trash': '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+    'dm:backup': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    'dm:restore': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>',
+    'dm:dmeta': '<circle cx="12" cy="12" r="9"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="14" y2="14"/>',
+    'dm:palette': '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3"/><line x1="12" y1="15" x2="17" y2="15"/>',
+    'dm:stats2': '<line x1="6" y1="20" x2="6" y2="12"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="18" y1="20" x2="18" y2="9"/>',
+    'dm:dictate': '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="18" x2="12" y2="22"/>',
+    'dm:tts': '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>',
+    'dm:typo': '<polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/>',
+    'dm:protpl': '<polygon points="12 2 15 9 22 9.3 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9.3 9 9"/>',
+    'dm:snips': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M16 13H8M16 17H8"/>',
+    'dm:fmtcopy': '<rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="5" height="5" fill="currentColor" stroke="none"/><rect x="14" y="7" width="3" height="3" fill="currentColor" stroke="none"/><rect x="7" y="14" width="3" height="3" fill="currentColor" stroke="none"/>',
+    'dm:fmtapply': '<rect x="3" y="3" width="18" height="18" rx="2"/><polyline points="8 12 11 15 16 9"/>',
+    'dm:insertdoc': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="12" x2="12" y2="18"/><line x1="9" y1="15" x2="15" y2="15"/>'
+  };
+  const FILE_TOOLS = [
+    ['Nouveau', '#homeNew'], ['Ouvrir', '#drawerOpenFile'], ['Panneau complet', '@drawer'],
+    ['Enregistrer', '#drawerSave'], ['Enregistrer sous', '#drawerSaveAs'], ['Exporter PDF', '#drawerPdf'],
+    ['Imprimer', '#btnPrint'], ['Partager', '#btnShare'], ['Exporter ZIP', '#drawerZipExport'], ['Importer ZIP', '#drawerZipImport']
+  ];
+  const FILE_ICONS = {
+    '#homeNew': '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+    '#drawerOpenFile': '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
+    '@drawer': '<rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/>',
+    '#drawerSave': '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/>',
+    '#drawerSaveAs': '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="10" y1="10" x2="14" y2="10"/>',
+    '#drawerPdf': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/>',
+    '#btnPrint': '<polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/>',
+    '#btnShare': '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/>',
+    '#drawerZipExport': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>',
+    '#drawerZipImport': '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>'
+  };
+  const strip1 = document.createElement('div');
+  const strip2 = document.createElement('div');
+  strip1.className = 'ctx-strip';
+  strip2.className = 'ctx-strip';
+  document.querySelector('.toolbar').appendChild(strip1);
+  document.querySelector('.toolbar.tb2').appendChild(strip2);
+  let ctxKey = null;
+  const CTX_TITLES = { fichier: 'Fichier', edit: '\u00c9dition', view: 'Affichage', insert: 'Insertion', format: 'Format', tools: 'Outils' };
+  function toolBtn(label, act) {
+    const b = document.createElement('button');
+    const p = act === '@drawer' ? FILE_ICONS['@drawer'] : (FILE_ICONS[act] && ctxKey === 'fichier' ? FILE_ICONS[act] : ACT_ICONS[act]);
+    if (p) {
+      b.className = 'tool';
+      b.innerHTML = ic(p);
+      b.title = label;
+    } else {
+      b.className = 'ctx-txt';
+      b.textContent = act.indexOf('zoom:') === 0 ? label.replace('Zoom ', '') : label;
+    }
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => {
+      if (act === '@drawer') { closeCtx(); openFileDrawer(); return; }
+      runMenu(act);
+    });
+    return b;
+  }
+  function renderCtx(key) {
+    ctxKey = key;
+    document.body.classList.add('ctx-open');
+    const items = (key === 'fichier' ? FILE_TOOLS : (MENUS[key] || [])).filter(it => it !== '-');
+    strip1.innerHTML = '';
+    strip2.innerHTML = '';
+    const back = document.createElement('button');
+    back.className = 'ctx-back';
+    back.innerHTML = ic('<polyline points="15 18 9 12 15 6"/>') + '<span>' + (CTX_TITLES[key] || key) + '</span>';
+    back.title = "Revenir aux outils d'\u00e9dition";
+    back.addEventListener('click', closeCtx);
+    strip1.appendChild(back);
+    const sep = document.createElement('div');
+    sep.className = 'sep';
+    strip1.appendChild(sep);
+    items.forEach((it, i) => { (i < 13 ? strip1 : strip2).appendChild(toolBtn(it[0], it[1])); });
+    document.querySelector('.toolbar.tb2').classList.toggle('no-items', items.length <= 13);
+    menuBtns.forEach(x => x.classList.toggle('active', x.id === 'btnFile' ? key === 'fichier' : x.dataset.menu === key));
+    closeMenu();
+  }
+  function closeCtx() {
+    ctxKey = null;
+    document.body.classList.remove('ctx-open');
+    document.querySelector('.toolbar.tb2').classList.remove('no-items');
+    menuBtns.forEach(x => x.classList.remove('active'));
+  }
+  document.addEventListener('click', e => {
+    const mb = e.target.closest ? e.target.closest('#btnFile, .menu-btn[data-menu]') : null;
+    if (!mb || mb.dataset.menu === 'more') return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    const key = mb.id === 'btnFile' ? 'fichier' : mb.dataset.menu;
+    if (ctxKey === key) closeCtx(); else renderCtx(key);
+  }, true);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && ctxKey) closeCtx(); });
 </script>
 </body>
 </html>
