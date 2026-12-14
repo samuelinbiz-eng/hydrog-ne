@@ -59,8 +59,8 @@
     bottom: 0;
     width: 340px;
     height: min(620px, calc(100dvh - 90px));
-    background: var(--surface);
-    border-radius: 0 var(--radius) 0 0;
+    background: var(--chat-bg, var(--surface));
+    border-radius: 0;
     display: flex;
     flex-direction: column;
     z-index: 40;
@@ -781,7 +781,6 @@
   .topbar { border-bottom: 1px solid var(--border); }
   .toolbar { border-bottom: 1px solid var(--border); padding: 6px 14px; }
   .statusbar { border-top: 1px solid var(--border); }
-  .chat { border-right: 1px solid var(--border); }
   .dl-menu, .font-panel, .find-panel, .mini-chat, .modal, .file-drawer { box-shadow: var(--pop); }
   .tool { border-radius: 8px; transition: background .12s ease, color .12s ease; }
   .btn { border-radius: 10px; transition: background .12s ease, filter .12s ease; }
@@ -805,8 +804,8 @@
   .find-opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   .find-opts input { accent-color: var(--accent); }
   /* ---------- Interface v2 : sobre, cohérente, plus pro ---------- */
-  :root { --bg: #f5f6f8; --radius: 14px; --r-ctl: 9px; }
-  [data-theme="dark"] { --bg: #0f1115; }
+  :root { --bg: #f5f6f8; --chat-bg: #eceef1; --radius: 14px; --r-ctl: 9px; }
+  [data-theme="dark"] { --bg: #0f1115; --chat-bg: #0d0f12; }
   body { font-size: 14px; }
 
   /* Barre du haut */
@@ -940,7 +939,8 @@
 
   @media (min-width: 1025px) {
     #chatClose { display: none; }
-    .chat { position: fixed; top: 170px; bottom: 44px; right: 14px; left: auto; width: 320px; height: auto; border-radius: var(--radius); border: none; box-shadow: var(--pop); }
+    .chat { position: fixed; top: 170px; bottom: 44px; left: 0; right: auto; width: 320px; height: auto; border-radius: 0; border: none; box-shadow: none; background: var(--chat-bg); }
+    body.chat-open .pages-bar { left: 334px; }
   }
 
   /* ---------- Boutons capsule ---------- */
@@ -2622,6 +2622,7 @@
     chatOpen = open;
     chatPanel.classList.toggle('hidden', !open);
     chatFab.classList.toggle('hidden', open || isDesktop());
+    document.body.classList.toggle('chat-open', open);
     localStorage.setItem(CHAT_OPEN_KEY, open ? '1' : '0');
   }
 
