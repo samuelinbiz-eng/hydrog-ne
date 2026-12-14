@@ -936,8 +936,11 @@
     .toolbar::-webkit-scrollbar { display: none; }
     .sep { margin: 0 6px; flex-shrink: 0; }
     .tool, .tool-select { flex-shrink: 0; }
+    .home-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 2px; }
+    .home-filters::-webkit-scrollbar { display: none; }
+    .home-chip { flex-shrink: 0; padding: 6px 11px; font-size: 11px; }
     .canvas { padding: 16px 10px 80px; }
-    .page { padding: 32px 20px; min-height: 720px; }
+    .page { width: 794px; max-width: none; padding: 80px 90px; min-height: 1123px; }
     .statusbar { gap: 12px; padding: 6px 12px; }
     .chat { left: 10px; right: 10px; width: auto; bottom: 74px; height: min(62dvh, 520px); border-radius: var(--radius); }
     .pages-bar { top: 108px; }
@@ -1028,7 +1031,7 @@
   .home-chip { border: none; background: var(--hover); color: var(--text); font: inherit; font-size: 12px; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
   .home-chip:hover { background: var(--chip-on); color: var(--text); }
   .home-chip.on { background: var(--chip-on); color: var(--text); font-weight: 600; }
-  .home-fsep { width: 1px; height: 18px; background: var(--border); margin: 0 8px; }
+  .home-fsep { width: 1px; height: 18px; background: var(--border); margin: 0 8px; flex-shrink: 0; }
   .tb-side, .tb-center { display: contents; }
 </style>
 </head>
@@ -2192,8 +2195,23 @@
   /* ---------- Zoom ---------- */
   document.getElementById('zoomSelect').addEventListener('change', e => {
     page.style.zoom = e.target.value;
+    pageZoomFitted = false;
     refreshPagesDebounced();
   });
+
+  let pageZoomFitted = false;
+  function fitPageZoom() {
+    if (window.innerWidth > 700) {
+      if (pageZoomFitted) { page.style.zoom = ''; pageZoomFitted = false; refreshPagesDebounced(); }
+      return;
+    }
+    const z = Math.max(0.3, Math.min(1, (window.innerWidth - 20) / 794));
+    page.style.zoom = z;
+    pageZoomFitted = true;
+    refreshPagesDebounced();
+  }
+  window.addEventListener('resize', fitPageZoom);
+  requestAnimationFrame(fitPageZoom);
 
   /* ---------- Barre latérale des pages ---------- */
   const PAGE_H = 1123;
