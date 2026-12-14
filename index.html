@@ -811,8 +811,8 @@
   .find-opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
   .find-opts input { accent-color: var(--accent); }
   /* ---------- Interface v2 : sobre, cohérente, plus pro ---------- */
-  :root { --bg: #f5f6f8; --chat-bg: #eceef1; --radius: 14px; --r-ctl: 9px; }
-  [data-theme="dark"] { --bg: #0f1115; --chat-bg: #0d0f12; }
+  :root { --bg: #f5f6f8; --chat-bg: #eceef1; --chip-on: #e2e4e9; --radius: 14px; --r-ctl: 9px; }
+  [data-theme="dark"] { --bg: #0f1115; --chat-bg: #0d0f12; --chip-on: #21252d; }
   body { font-size: 14px; }
 
   /* Barre du haut */
@@ -1011,7 +1011,6 @@
   .home-group { margin: 20px 0 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
   .home-row { display: flex; align-items: center; gap: 12px; padding: 10px 16px; border-radius: 999px; cursor: pointer; }
   .home-row:hover { background: var(--hover); }
-  .home-row > svg { width: 18px; height: 18px; color: var(--accent); flex-shrink: 0; }
   .home-row .h-info { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .home-row .h-title { font-size: 14px; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .home-row .h-meta { font-size: 12px; color: var(--muted); }
@@ -1020,8 +1019,8 @@
   .home-empty { margin-top: 90px; text-align: center; color: var(--muted); font-size: 14px; line-height: 1.7; }
   .home-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; }
   .home-chip { border: none; background: var(--hover); color: var(--text); font: inherit; font-size: 12px; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
-  .home-chip:hover { background: var(--accent-soft); color: var(--accent); }
-  .home-chip.on { background: var(--accent); color: #fff; }
+  .home-chip:hover { background: var(--chip-on); color: var(--text); }
+  .home-chip.on { background: var(--chip-on); color: var(--text); font-weight: 600; }
   .home-fsep { width: 1px; height: 18px; background: var(--border); margin: 0 8px; }
 </style>
 </head>
@@ -4231,6 +4230,7 @@
     ['all', 'Toutes les dates'],
     ['7', '7 derniers jours'],
     ['30', '30 derniers jours'],
+    ['90', '3 derniers mois'],
     ['before', 'Avant']
   ];
   function renderHomeFilters() {
@@ -4265,6 +4265,7 @@
     if (d < 2 * 86400000) return 'Hier';
     if (d < 7 * 86400000) return 'Les 7 jours pr\u00e9c\u00e9dents';
     if (d < 30 * 86400000) return 'Les 30 jours pr\u00e9c\u00e9dents';
+    if (d < 90 * 86400000) return 'Les 3 mois pr\u00e9c\u00e9dents';
     return 'Avant';
   }
   function homeField(id) {
@@ -4280,7 +4281,8 @@
     const nowTs = Date.now();
     if (homePeriod === '7') arr = arr.filter(d => d.ts >= nowTs - 7 * 86400000);
     else if (homePeriod === '30') arr = arr.filter(d => d.ts >= nowTs - 30 * 86400000);
-    else if (homePeriod === 'before') arr = arr.filter(d => d.ts < nowTs - 30 * 86400000);
+    else if (homePeriod === '90') arr = arr.filter(d => d.ts >= nowTs - 90 * 86400000);
+    else if (homePeriod === 'before') arr = arr.filter(d => d.ts < nowTs - 90 * 86400000);
     arr.sort((a, b) => b.ts - a.ts);
     if (homeQuery) arr = arr.filter(d => d.title.toLowerCase().indexOf(homeQuery.toLowerCase()) !== -1);
     homeList.innerHTML = '';
@@ -4305,7 +4307,7 @@
       bucket.items.forEach(d => {
         const row = document.createElement('div');
         row.className = 'home-row';
-        row.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="h-info"><span class="h-title">' + escapeHtml(d.title) + '</span><span class="h-meta">moi \u00b7 ' + (DATE_TYPES.find(x => x[0] === homeDateType)[1]) + ' ' + fmtHomeDate(d.ts) + '</span></span>';
+        row.innerHTML = '<span class="h-info"><span class="h-title">' + escapeHtml(d.title) + '</span><span class="h-meta">moi \u00b7 ' + (DATE_TYPES.find(x => x[0] === homeDateType)[1]) + ' ' + fmtHomeDate(d.ts) + '</span></span>';
         row.addEventListener('click', () => { homeLeave(); openDoc(d.id); });
         const more = document.createElement('button');
         more.className = 'h-more';
