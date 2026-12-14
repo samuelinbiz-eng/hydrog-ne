@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hydrogen</title>
+<meta name="theme-color" content="#2f6fed">
+<script>try{var t=localStorage.getItem('hydrogen.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +20,16 @@
     --accent: #2f6fed;
     --accent-soft: #eaf1fe;
     --hover: #f3f4f6;
+    --icon: #3c4043;
     --radius: 16px;
+    --pop: 0 12px 32px rgba(16,24,40,.14), 0 0 0 1px var(--border);
+    color-scheme: light;
+  }
+  [data-theme="dark"] {
+    --bg: #0f1115; --surface: #171a20; --border: #272b33; --text: #e8eaed; --muted: #8b919c;
+    --accent: #5a8dee; --accent-soft: rgba(90,141,238,.18); --hover: #21252d; --icon: #b4bac4;
+    --pop: 0 12px 32px rgba(0,0,0,.5), 0 0 0 1px var(--border);
+    color-scheme: dark;
   }
 
   * { box-sizing: border-box; }
@@ -500,7 +511,7 @@
     cursor: pointer;
     display: grid;
     place-items: center;
-    color: #3c4043;
+    color: var(--icon);
     flex-shrink: 0;
   }
   .tool:hover { background: var(--hover); }
@@ -653,7 +664,7 @@
     border-radius: 999px;
     display: grid;
     place-items: center;
-    color: #3c4043;
+    color: var(--icon);
     flex-shrink: 0;
   }
   .pages-toggle:hover { background: var(--hover); }
@@ -756,6 +767,149 @@
     flex-shrink: 0;
   }
 
+  /* ---------- Raffinements ---------- */
+  * { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+  ::selection { background: var(--accent-soft); }
+  button:focus-visible, select:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .topbar { border-bottom: 1px solid var(--border); }
+  .toolbar { border-bottom: 1px solid var(--border); padding: 6px 14px; }
+  .statusbar { border-top: 1px solid var(--border); }
+  .chat { border-right: 1px solid var(--border); }
+  .dl-menu, .font-panel, .find-panel, .mini-chat, .modal, .file-drawer { box-shadow: var(--pop); }
+  .tool { border-radius: 8px; transition: background .12s ease, color .12s ease; }
+  .btn { border-radius: 10px; transition: background .12s ease, filter .12s ease; }
+  select.tool-select, .font-btn { border-radius: 8px; }
+  .page { background: #fff; color: #1c1e21; border-radius: 2px; tab-size: 4; box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 0 0 1px var(--border); }
+  .page img { max-width: 100%; height: auto; border-radius: 6px; }
+  .page hr { border: none; border-top: 1px solid #d9dce1; margin: 1.2em 0; }
+  .page blockquote { margin: .8em 0; padding: .2em 1em; border-left: 3px solid var(--accent); color: #525866; }
+  .page a { color: #2f6fed; }
+  .thumb-content { background: #fff; }
+  [data-theme="dark"] .msg.err { background: #3a1d1d; color: #ff9b9b; }
+  [data-theme="dark"] .action-chip button.applied { background: #12331f; color: #6ee7a0; }
+  .toast-wrap { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 80; pointer-events: none; align-items: center; }
+  .toast { background: #1c1e21; color: #fff; font-size: 13px; padding: 9px 16px; border-radius: 10px; box-shadow: var(--pop); animation: toastIn .18s ease; }
+  [data-theme="dark"] .toast { background: #e8eaed; color: #111; }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 14px; }
+  .suggest { border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 12px; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+  .suggest:hover { background: var(--hover); }
+  .find-opts { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 0 2px; }
+  .find-opts label { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .find-opts input { accent-color: var(--accent); }
+  /* ---------- Interface v2 : sobre, cohérente, plus pro ---------- */
+  :root { --bg: #f5f6f8; --radius: 14px; --r-ctl: 9px; }
+  [data-theme="dark"] { --bg: #0f1115; }
+  body { font-size: 14px; }
+
+  /* Barre du haut */
+  .topbar { padding: 0 16px; height: 54px; gap: 8px; }
+  .doc-title { border-radius: var(--r-ctl); font-size: 14.5px; font-weight: 600; width: 280px; text-overflow: ellipsis; }
+  .doc-title:hover, .doc-title:focus { background: var(--hover); }
+  .save-state { font-size: 12px; display: inline-flex; align-items: center; gap: 6px; }
+  .save-state::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: #2fb36d; }
+  .btn { border-radius: var(--r-ctl); font-weight: 500; }
+  .btn.primary { font-weight: 600; padding: 8px 14px; }
+  .btn.icon-only { padding: 8px; color: var(--icon); }
+  .btn.icon-only:hover { color: var(--text); }
+  .brand-mark img { height: 26px; }
+
+  /* Barre d'outils */
+  .toolbar { padding: 7px 16px; gap: 2px; row-gap: 4px; }
+  .tool { width: 30px; height: 30px; border-radius: var(--r-ctl); }
+  .tool svg { width: 16px; height: 16px; }
+  .tool:hover { background: var(--hover); color: var(--text); }
+  .tool.active { background: var(--accent-soft); color: var(--accent); }
+  .sep { height: 16px; margin: 0 6px; }
+  select.tool-select, .font-btn { height: 30px; border: 1px solid var(--border); background: transparent; border-radius: var(--r-ctl); padding: 0 10px; font-size: 12.5px; }
+  select.tool-select:hover, .font-btn:hover { background: var(--hover); }
+  select#fontSize { width: 62px; }
+
+  /* Feuille */
+  .canvas { padding: 36px 16px 80px; background: var(--bg); }
+  .page h1 { font-size: 28px; line-height: 1.25; letter-spacing: -.02em; }
+  .page h2 { font-size: 22px; line-height: 1.3; }
+  .page h3 { font-size: 17px; line-height: 1.35; }
+  .page td, .page th { padding: 8px 12px; }
+  .page th { background: #f5f6f8; font-weight: 600; text-align: left; }
+
+  /* Barre du bas */
+  .statusbar { padding: 6px 16px; font-size: 12px; gap: 16px; }
+  .statusbar span + span:not(#docFontLabel)::before { content: '·'; margin-right: 16px; color: var(--border); }
+  .zoom-select { border-radius: 6px; padding: 2px 4px; }
+  .zoom-select:hover { background: var(--hover); }
+
+  /* Assistant */
+  .chat-head { padding: 14px 12px 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .dot-live { background: #2fb36d; box-shadow: 0 0 0 3px rgba(47,179,109,.18); }
+  .chat-answer { padding: 16px; font-size: 13.5px; }
+  .chat-input { padding: 12px; border-top: 1px solid var(--border); }
+  .input-capsule { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 6px 6px 6px 8px; transition: border-color .12s ease, box-shadow .12s ease; }
+  .input-capsule:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .input-capsule textarea { height: 52px; padding: 8px 4px; outline: none !important; }
+  .send-btn { border-radius: var(--r-ctl); }
+  .msg { border-radius: 12px; }
+  .action-chip { border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 7px 7px 7px 12px; }
+  .action-chip button { border-radius: 7px; padding: 5px 11px; }
+  .chat-empty { margin-top: 24px; }
+  .suggest { border-radius: 8px; padding: 6px 12px; }
+
+  /* Panneaux et fenêtres */
+  .dl-menu, .font-panel, .find-panel, .mini-chat, .modal { border-radius: var(--radius); }
+  .dl-menu button, .font-item, .file-btn, .recent-item { border-radius: 8px; }
+  .dl-menu { padding: 6px; }
+  .font-panel input, .find-row input, .modal input, .modal select { border: 1px solid var(--border); background: transparent; border-radius: var(--r-ctl); }
+  .modal input:focus, .find-row input:focus, .font-panel input:focus { border-color: var(--accent); }
+  .modal h3 { font-size: 16px; }
+  .tpl-card { border: 1px solid var(--border); background: transparent; border-radius: 12px; }
+  .tpl-card:hover { border-color: var(--accent); transform: none; }
+  .tpl-ico { background: var(--accent-soft); }
+  .file-body h4 { letter-spacing: .04em; }
+  .page-thumb.active .thumb-frame, .page-thumb:hover .thumb-frame { outline-offset: 1px; }
+  .thumb-frame { box-shadow: 0 0 0 1px var(--border); border-radius: 3px; }
+  .fab { box-shadow: var(--pop); border-radius: 14px; width: 50px; height: 50px; }
+
+  /* ---------- En-tête façon Docs ---------- */
+  :root { --tb: #edf2fa; }
+  [data-theme="dark"] { --tb: #1f242d; }
+  .editor-col { background: var(--surface); }
+  .tb-hidden { display: none !important; }
+  .topbar { height: auto; padding: 8px 16px 4px; gap: 12px; border-bottom: none; }
+  .brand-mark img { height: 40px; }
+  .top-main { display: flex; flex-direction: column; min-width: 0; }
+  .title-row { display: flex; align-items: center; gap: 10px; }
+  .doc-title { font-size: 17px; font-weight: 500; padding: 2px 8px; margin-left: -8px; width: 280px; }
+  .menubar { display: flex; gap: 2px; margin-left: -4px; }
+  .menu-btn { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 3px 9px; border-radius: 6px; cursor: pointer; white-space: nowrap; }
+  .menu-btn:hover, .menu-btn.open { background: var(--hover); }
+  .menu-pop { position: fixed; display: none; flex-direction: column; min-width: 230px; background: var(--surface); border-radius: 12px; box-shadow: var(--pop); padding: 6px; z-index: 60; }
+  .menu-pop.open { display: flex; }
+  .menu-pop button { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+  .menu-pop button:hover { background: var(--hover); }
+  .menu-sep { height: 1px; background: var(--border); margin: 5px 4px; }
+  .dl-menu { top: 56px; }
+  .toolbar { margin: 4px 14px 6px; padding: 0 10px; height: 42px; border-radius: 999px; background: var(--tb); border-bottom: none; flex-wrap: nowrap; overflow-x: auto; gap: 1px; scrollbar-width: none; }
+  .toolbar::-webkit-scrollbar { display: none; }
+  .toolbar .tool:hover, .toolbar select.tool-select:hover, .toolbar .font-btn:hover, .toolbar .zoom-select:hover { background: rgba(128,134,139,.18); }
+  .toolbar .sep { height: 20px; margin: 0 6px; background: rgba(128,134,139,.4); }
+  .toolbar select.tool-select, .toolbar .font-btn, .toolbar .zoom-select { border: none; background: transparent; height: 30px; border-radius: 8px; padding: 0 8px; font-size: 13px; color: var(--text); cursor: pointer; flex-shrink: 0; }
+  .toolbar select#fontSize { appearance: none; -webkit-appearance: none; width: 38px; height: 26px; padding: 0; text-align: center; border: 1px solid rgba(128,134,139,.55); border-radius: 6px; }
+  .toolbar select#lineHeight { width: 34px; padding: 0 4px; font-size: 15px; }
+  .ruler { height: 22px; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); overflow: hidden; }
+  .ruler-in { position: relative; width: 794px; max-width: 100%; height: 100%; margin: 0 auto; background: repeating-linear-gradient(to right, var(--muted) 0 1px, transparent 1px 18.9px) bottom / 100% 5px no-repeat; }
+  .ruler-in span { position: absolute; top: 3px; transform: translateX(-50%); font-size: 10px; color: var(--muted); }
+  @media (max-width: 900px) { .ruler { display: none; } }
+  @media (max-width: 700px) { .doc-title { width: 150px; } .menubar { overflow-x: auto; max-width: calc(100vw - 150px); } .brand-mark img { height: 32px; } }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+  @media print {
+    @page { size: A4; margin: 18mm; }
+    html, body { overflow: visible !important; height: auto !important; background: #fff !important; }
+    .chat, .fab, .topbar, .toolbar, .statusbar, .pages-bar, .pages-overlay, .mini-chat, .find-panel, .font-panel, .dl-menu, .drawer-backdrop, .modal-backdrop, .toast-wrap { display: none !important; }
+    .app, .editor-col, .canvas { display: block !important; overflow: visible !important; padding: 0 !important; height: auto !important; }
+    .page { width: auto !important; max-width: none !important; min-height: 0 !important; padding: 0 !important; box-shadow: none !important; zoom: 1 !important; border-radius: 0; }
+  }
+
   @media (max-width: 700px) {
     .topbar { padding: 8px 10px; gap: 6px; }
     .doc-title { width: 96px; font-size: 13px; padding: 5px 8px; }
@@ -796,6 +950,7 @@
       <img class="chat-avatar" src="assets/logo-ai.png" alt="Hydrogen AI">
       <span class="dot-live"></span> Hydrogen AI
       <div class="spacer"></div>
+      <button class="tool" id="chatNew" title="Nouvelle conversation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>
       <button class="tool" id="chatSettings" title="Paramètres IA">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
@@ -804,7 +959,7 @@
       </button>
     </div>
     <div class="chat-answer" id="chatAnswer">
-      <div class="chat-empty">Demande par exemple :<br>« résume ce document », « continue ce paragraphe », « corrige l'orthographe », « écris une intro sur… »<br><br>L'assistant lit ton document et peut te proposer des modifications à appliquer en un clic.</div>
+      <div class="chat-empty">L’assistant lit ton document et propose des modifications à appliquer en un clic.<div class="chip-row"><button class="suggest" data-q="Résume ce document en 5 points">Résumer</button><button class="suggest" data-q="Corrige l'orthographe et la grammaire de tout le document">Corriger</button><button class="suggest" data-q="Reformule ce document dans un style plus professionnel">Style pro</button><button class="suggest" data-q="Traduis ce document en anglais">Traduire</button><button class="suggest" data-q="Propose un plan structuré avec des titres pour ce document">Plan</button></div></div>
     </div>
     <div class="chat-input">
       <div class="input-capsule">
@@ -823,24 +978,23 @@
   <div class="editor-col">
 
   <div class="topbar">
-    <span class="brand-mark" title="Hydrogen">
-      <img src="assets/logo-text.png" alt="Hydrogen">
-    </span>
-    <button class="btn icon-only" id="btnFile" title="Fichier">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
-    </button>
-    <input class="doc-title" id="docTitle" value="Document sans titre" spellcheck="false">
-    <span class="save-state" id="saveState">Enregistré</span>
+    <span class="brand-mark" title="Hydrogen"><img src="assets/logo.png" alt="Hydrogen"></span>
+    <div class="top-main">
+      <div class="title-row">
+        <input class="doc-title" id="docTitle" value="Document sans titre" spellcheck="false">
+        <span class="save-state" id="saveState">Enregistré</span>
+      </div>
+      <nav class="menubar">
+        <button class="menu-btn" id="btnFile">Fichier</button>
+        <button class="menu-btn" data-menu="edit">Édition</button>
+        <button class="menu-btn" data-menu="view">Affichage</button>
+        <button class="menu-btn" data-menu="insert">Insertion</button>
+        <button class="menu-btn" data-menu="format">Format</button>
+        <button class="menu-btn" data-menu="tools">Outils</button>
+      </nav>
+    </div>
     <div class="spacer"></div>
-    <button class="btn icon-only" id="btnNew" title="Nouveau document">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-    </button>
-    <button class="btn icon-only" id="btnOpen" title="Ouvrir un fichier (.txt, .html, .md)">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-    </button>
-    <button class="btn icon-only" id="btnPrint" title="Imprimer">
-      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-    </button>
+    <button class="btn icon-only" id="btnTheme" title="Thème clair / sombre"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg></button>
     <button class="btn primary" id="btnDownload">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
       Télécharger
@@ -855,31 +1009,36 @@
       <button id="dlPdf">PDF (via l'impression)</button>
       <button id="dlHtml">Page web (.html)</button>
       <button id="dlTxt">Texte brut (.txt)</button>
+      <button id="dlMd">Markdown (.md)</button>
     </div>
+    <div class="tb-hidden" hidden><button class="btn icon-only" id="btnNew" title="Nouveau document">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+    </button><button class="btn icon-only" id="btnOpen" title="Ouvrir un fichier (.txt, .html, .md)">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+    </button></div>
   </div>
 
   <div class="toolbar">
+    <button class="tool" id="btnFind" title="Rechercher et remplacer (Ctrl+F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    </button>
     <button class="tool" data-cmd="undo" title="Annuler">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
     </button>
     <button class="tool" data-cmd="redo" title="Rétablir">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3L21 13"/></svg>
     </button>
-
+    <button class="tool" id="btnPrint" title="Imprimer">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+    </button>
+    <select class="zoom-select" id="zoomSelect" title="Zoom">
+      <option value="0.75">75 %</option>
+      <option value="0.9">90 %</option>
+      <option value="1" selected>100 %</option>
+      <option value="1.25">125 %</option>
+      <option value="1.5">150 %</option>
+    </select>
     <div class="sep"></div>
-
-    <button class="tool" data-cmd="cut" title="Couper (Ctrl+X)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
-    </button>
-    <button class="tool" data-cmd="copy" title="Copier (Ctrl+C)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-    </button>
-    <button class="tool" id="btnPaste" title="Coller (Ctrl+V)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
-    </button>
-
-    <div class="sep"></div>
-
     <select class="tool-select" id="styleSelect" title="Style">
       <option value="p">Texte</option>
       <option value="h1">Titre 1</option>
@@ -887,38 +1046,26 @@
       <option value="h3">Titre 3</option>
       <option value="blockquote">Citation</option>
     </select>
-
+    <div class="sep"></div>
     <button class="font-btn" id="fontBtn" title="Police (Google Fonts)"><span>Police</span>
       <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
     </button>
-
+    <div class="sep"></div>
+    <button class="tool" id="fsMinus" title="Réduire la taille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/></svg></button>
     <select class="tool-select" id="fontSize" title="Taille de police">
-      <option value="2">11</option>
-      <option value="3" selected>12</option>
-      <option value="4">14</option>
-      <option value="5">18</option>
-      <option value="6">24</option>
-      <option value="7">36</option>
+      <option value="9">9</option>
+      <option value="10">10</option>
+      <option value="11" selected>11</option>
+      <option value="12">12</option>
+      <option value="14">14</option>
+      <option value="16">16</option>
+      <option value="18">18</option>
+      <option value="24">24</option>
+      <option value="32">32</option>
+      <option value="48">48</option>
     </select>
-
-    <select class="tool-select" id="lineHeight" title="Interligne">
-      <option value="" selected>Interligne</option>
-      <option value="1">1</option>
-      <option value="1.3">1,3</option>
-      <option value="1.5">1,5</option>
-      <option value="2">2</option>
-    </select>
-
-    <select class="tool-select" id="caseSelect" title="Casse" style="width:52px">
-      <option value="" selected>Aa</option>
-      <option value="upper">AA</option>
-      <option value="lower">aa</option>
-      <option value="title">Titre</option>
-      <option value="sentence">Phrase</option>
-    </select>
-
-    <div class="tb-break"></div>
-
+    <button class="tool" id="fsPlus" title="Augmenter la taille"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="12" x2="18" y2="12"/><line x1="12" y1="6" x2="12" y2="18"/></svg></button>
+    <div class="sep"></div>
     <button class="tool" data-cmd="bold" title="Gras (Ctrl+B)">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h7a4 4 0 0 1 0 8H7z"/><path d="M7 12h8a4 4 0 0 1 0 8H7z"/></svg>
     </button>
@@ -931,9 +1078,6 @@
     <button class="tool" data-cmd="strikeThrough" title="Barré">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4H9a3 3 0 0 0-2.8 4"/><path d="M12 19h4a3 3 0 0 0 1-5.8"/><path d="M4 12h16"/></svg>
     </button>
-
-    <div class="sep"></div>
-
     <button class="tool color-btn" title="Couleur du texte">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l6.5-16h3L20 20"/><path d="M7.5 13h9"/></svg>
       <span class="color-dot" id="textDot"></span>
@@ -944,9 +1088,11 @@
       <span class="color-dot highlight-dot" id="hlDot"></span>
       <input type="color" id="hlColor" value="#ffe066">
     </button>
-
     <div class="sep"></div>
-
+    <button class="tool" id="btnLink" title="Insérer un lien (Ctrl+K)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </button>
+    <div class="sep"></div>
     <button class="tool" data-cmd="justifyLeft" title="Aligner à gauche">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="14" y2="12"/><line x1="4" y1="18" x2="17" y2="18"/></svg>
     </button>
@@ -959,23 +1105,19 @@
     <button class="tool" data-cmd="justifyFull" title="Justifier">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
     </button>
-
+    <select class="tool-select" id="lineHeight" title="Interligne">
+      <option value="" selected>↕</option>
+      <option value="1">1</option>
+      <option value="1.3">1,3</option>
+      <option value="1.5">1,5</option>
+      <option value="2">2</option>
+    </select>
     <div class="sep"></div>
-
     <button class="tool" data-cmd="insertUnorderedList" title="Liste à puces">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="6" r="1" fill="currentColor"/><circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="5" cy="18" r="1" fill="currentColor"/><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/></svg>
     </button>
     <button class="tool" data-cmd="insertOrderedList" title="Liste numérotée">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><text x="3" y="8" font-size="7" fill="currentColor" stroke="none" font-family="inherit">1</text><text x="3" y="15" font-size="7" fill="currentColor" stroke="none" font-family="inherit">2</text><text x="3" y="22" font-size="7" fill="currentColor" stroke="none" font-family="inherit">3</text><line x1="10" y1="6" x2="20" y2="6"/><line x1="10" y1="12" x2="20" y2="12"/><line x1="10" y1="18" x2="20" y2="18"/></svg>
-    </button>
-
-    <div class="sep"></div>
-
-    <button class="tool" data-cmd="subscript" title="Indice">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5l7 10"/><path d="M11 5L4 15"/><text x="14" y="20" font-size="10" fill="currentColor" stroke="none" font-family="inherit">2</text></svg>
-    </button>
-    <button class="tool" data-cmd="superscript" title="Exposant">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9l7 10"/><path d="M11 9l-7 10"/><text x="14" y="9" font-size="10" fill="currentColor" stroke="none" font-family="inherit">2</text></svg>
     </button>
     <button class="tool" data-cmd="outdent" title="Diminuer le retrait">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><path d="M6 9L3 12l3 3"/></svg>
@@ -983,34 +1125,47 @@
     <button class="tool" data-cmd="indent" title="Augmenter le retrait">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><path d="M3 9l3 3-3 3"/></svg>
     </button>
-
-    <div class="sep"></div>
-
-    <button class="tool" id="btnLink" title="Insérer un lien (Ctrl+K)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
-    </button>
-    <button class="tool" id="btnUnlink" title="Supprimer le lien">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
-    </button>
-    <button class="tool" id="btnTable" title="Insérer un tableau">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
-    </button>
-
-    <div class="sep"></div>
-
-    <button class="tool" id="btnFind" title="Rechercher et remplacer (Ctrl+F)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
-    </button>
-    <button class="tool" data-cmd="selectAll" title="Tout sélectionner">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
-    </button>
-
-    <div class="sep"></div>
-
     <button class="tool" id="btnClearFormat" title="Effacer la mise en forme">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l4-4 12 12-4 4z"/><line x1="9" y1="11" x2="4.5" y2="15.5"/><line x1="2" y1="21" x2="22" y2="21"/></svg>
     </button>
+    <div class="tb-hidden" hidden>
+      <button class="tool" data-cmd="cut" title="Couper (Ctrl+X)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+    </button>
+      <button class="tool" data-cmd="copy" title="Copier (Ctrl+C)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+    </button>
+      <button class="tool" id="btnPaste" title="Coller (Ctrl+V)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+    </button>
+      <select class="tool-select" id="caseSelect" title="Casse" style="width:52px">
+      <option value="" selected>Aa</option>
+      <option value="upper">AA</option>
+      <option value="lower">aa</option>
+      <option value="title">Titre</option>
+      <option value="sentence">Phrase</option>
+    </select>
+      <button class="tool" data-cmd="subscript" title="Indice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5l7 10"/><path d="M11 5L4 15"/><text x="14" y="20" font-size="10" fill="currentColor" stroke="none" font-family="inherit">2</text></svg>
+    </button>
+      <button class="tool" data-cmd="superscript" title="Exposant">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9l7 10"/><path d="M11 9l-7 10"/><text x="14" y="9" font-size="10" fill="currentColor" stroke="none" font-family="inherit">2</text></svg>
+    </button>
+      <button class="tool" id="btnUnlink" title="Supprimer le lien">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+    </button>
+      <button class="tool" id="btnTable" title="Insérer un tableau">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+    </button>
+      <button class="tool" id="btnImage" title="Insérer une image"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></button>
+      <button class="tool" id="btnHr" title="Insérer une séparation"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="12" x2="21" y2="12"/></svg></button>
+      <button class="tool" data-cmd="selectAll" title="Tout sélectionner">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="4 3"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+    </button>
+    </div>
   </div>
+
+  <div class="ruler"><div class="ruler-in" id="rulerIn"></div></div>
 
   <div class="canvas" id="canvas">
     <div class="page" id="page" contenteditable="true" spellcheck="true" data-placeholder="Commencez à écrire…"></div>
@@ -1020,15 +1175,9 @@
   <div class="statusbar">
     <span id="wordCount">0 mot</span>
     <span id="charCount">0 caractère</span>
+    <span id="readTime"></span>
     <div class="spacer"></div>
     <span id="docFontLabel">Inter</span>
-    <select class="zoom-select" id="zoomSelect" title="Zoom">
-      <option value="0.75">75 %</option>
-      <option value="0.9">90 %</option>
-      <option value="1" selected>100 %</option>
-      <option value="1.25">125 %</option>
-      <option value="1.5">150 %</option>
-    </select>
   </div>
 
   </div>
@@ -1078,7 +1227,7 @@
       </section>
       <section>
         <h4>Document</h4>
-        <button class="file-btn" id="drawerCloseDoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Fermer le document</button>
+        <button class="file-btn" id="drawerCloseDoc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>Supprimer le document</button>
       </section>
     </div>
   </aside>
@@ -1099,6 +1248,7 @@
   </div>
   <div class="find-row"><input id="findInput" placeholder="Rechercher…"></div>
   <div class="find-row"><input id="replaceInput" placeholder="Remplacer par…"></div>
+  <div class="find-opts"><label><input type="checkbox" id="findCase"> Respecter la casse</label><span class="spacer"></span><span id="findCount"></span></div>
   <div class="find-actions">
     <button class="btn" id="findNext">Suivant</button>
     <button class="btn" id="findReplace">Remplacer</button>
@@ -1107,6 +1257,8 @@
 </div>
 
 <input type="file" id="fileInput" accept=".txt,.html,.htm,.md,.doc,.docx,.xlsx,.xls,.csv,.pptx,.rtf" style="display:none">
+
+<input type="file" id="imageInput" accept="image/*" style="display:none">
 
 <div class="mini-chat" id="miniChat">
   <div class="mini-head">
@@ -1172,6 +1324,8 @@
   </div>
 </div>
 
+<div class="toast-wrap" id="toastWrap"></div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -1181,6 +1335,58 @@
   const page = document.getElementById('page');
   const saveState = document.getElementById('saveState');
   const docTitle = document.getElementById('docTitle');
+
+  function toast(msg, ms = 2600) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.textContent = msg;
+    document.getElementById('toastWrap').appendChild(el);
+    setTimeout(() => el.remove(), ms);
+  }
+
+  /* Dernière position du curseur dans la page (pour les boîtes de dialogue et menus) */
+  let lastRange = null;
+  document.addEventListener('selectionchange', () => {
+    const s = window.getSelection();
+    if (s.rangeCount && page.contains(s.anchorNode)) lastRange = s.getRangeAt(0).cloneRange();
+  });
+  function restoreRange() {
+    page.focus();
+    if (lastRange) {
+      const s = window.getSelection();
+      s.removeAllRanges();
+      s.addRange(lastRange);
+    }
+  }
+
+  /* Boîte de dialogue légère (remplace prompt) */
+  function askInput(title, fields) {
+    return new Promise(resolve => {
+      const back = document.createElement('div');
+      back.className = 'modal-backdrop open';
+      const box = document.createElement('div');
+      box.className = 'modal';
+      box.innerHTML = '<h3>' + escapeHtml(title) + '</h3>' + fields.map(f =>
+        '<div><label>' + escapeHtml(f.label) + '</label><input data-k="' + f.key + '" type="' + (f.type || 'text') + '" value="' + escapeHtml(f.value || '') + '"' + (f.min ? ' min="' + f.min + '" max="' + f.max + '"' : '') + '></div>'
+      ).join('') + '<div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-a="no">Annuler</button><button class="btn primary" data-a="ok">Valider</button></div>';
+      back.appendChild(box);
+      document.body.appendChild(back);
+      const done = ok => {
+        const out = {};
+        box.querySelectorAll('input').forEach(i => { out[i.dataset.k] = i.value.trim(); });
+        back.remove();
+        resolve(ok ? out : null);
+      };
+      box.querySelector('[data-a="ok"]').onclick = () => done(true);
+      box.querySelector('[data-a="no"]').onclick = () => done(false);
+      back.addEventListener('mousedown', e => { if (e.target === back) done(false); });
+      box.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); done(true); }
+        if (e.key === 'Escape') done(false);
+      });
+      box.querySelector('input').focus();
+    });
+  }
   const STORE_KEY = 'hydrogen.docs';
   const RECENTS_KEY = 'hydrogen.recents';
   const DOCID_KEY = 'hydrogen.docId';
@@ -1191,8 +1397,15 @@
     try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch (e) { return {}; }
   }
 
-  function applySavedFont(font) {
-    if (!font) return;
+  function applySavedFont(font, size) {
+    page.style.fontSize = size || '';
+    if (!font) {
+      page.style.fontFamily = '';
+      docFontLabel.textContent = 'Inter';
+      currentFont = '';
+      fontBtn.querySelector('span').textContent = 'Police';
+      return;
+    }
     page.style.fontFamily = font;
     const fam = font.replace(/['"]/g, '').split(',')[0].trim();
     ensureFontLink(fam);
@@ -1221,14 +1434,18 @@
     const d = readDocs()[docId] || {};
     page.innerHTML = d.html || '';
     docTitle.value = d.title || 'Document sans titre';
-    applySavedFont(d.font || '');
+    applySavedFont(d.font || '', d.size || '');
   }
+
+  let forceHist = false;
 
   function pushHistory(prevHtml) {
     if (!prevHtml || prevHtml === page.innerHTML || prevHtml.length > 150000) return;
     const key = 'hydrogen.hist.' + docId;
     let hist = [];
     try { hist = JSON.parse(localStorage.getItem(key)) || []; } catch (e) {}
+    if (!forceHist && hist[0] && Date.now() - hist[0].ts < 120000) return;
+    forceHist = false;
     hist.unshift({ ts: Date.now(), html: prevHtml, title: docTitle.value });
     try { localStorage.setItem(key, JSON.stringify(hist.slice(0, 12))); } catch (e) { /* quota */ }
   }
@@ -1248,9 +1465,15 @@
   function commitSave() {
     const docs = readDocs();
     const prev = docs[docId] || {};
-    const meta = { html: page.innerHTML, title: docTitle.value, font: page.style.fontFamily || '', ts: Date.now() };
+    const meta = { html: page.innerHTML, title: docTitle.value, font: page.style.fontFamily || '', size: page.style.fontSize || '', ts: Date.now() };
     docs[docId] = meta;
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch (e) { /* quota */ }
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(docs));
+    } catch (e) {
+      saveState.textContent = 'Non enregistré';
+      toast('Stockage plein : exporte ton document ou retire des images.', 4500);
+      return;
+    }
     pushHistory(prev.html);
     updateRecents(meta);
     saveState.textContent = 'Enregistré';
@@ -1262,6 +1485,9 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(commitSave, 500);
   }
+  const flushSave = () => { if (saveState.textContent === 'Modification…') commitSave(); };
+  window.addEventListener('pagehide', flushSave);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
 
   /* ---------- Compteurs ---------- */
   function updateCounts() {
@@ -1270,6 +1496,7 @@
     const chars = page.innerText.replace(/\n/g, '').length;
     document.getElementById('wordCount').textContent = words + (words > 1 ? ' mots' : ' mot');
     document.getElementById('charCount').textContent = chars + (chars > 1 ? ' caractères' : ' caractère');
+    document.getElementById('readTime').textContent = words ? '≈ ' + Math.max(1, Math.round(words / 220)) + ' min de lecture' : '';
   }
 
   page.addEventListener('input', () => { scheduleSave(); updateCounts(); refreshPagesDebounced(); });
@@ -1292,9 +1519,22 @@
   });
 
   document.getElementById('fontSize').addEventListener('change', e => {
-    document.execCommand('fontSize', false, e.target.value);
-    page.focus();
+    const pt = e.target.value;
+    restoreRange();
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) {
+      page.style.fontSize = pt + 'pt';
+    } else {
+      document.execCommand('fontSize', false, '7');
+      page.querySelectorAll('font[size="7"]').forEach(f => {
+        const sp = document.createElement('span');
+        sp.style.fontSize = pt + 'pt';
+        while (f.firstChild) sp.appendChild(f.firstChild);
+        f.replaceWith(sp);
+      });
+    }
     scheduleSave();
+    refreshPagesDebounced();
   });
 
   /* ---------- Sélecteur de polices Google Fonts ---------- */
@@ -1430,11 +1670,16 @@
     scheduleSave();
   });
 
-  document.getElementById('btnLink').addEventListener('click', () => {
-    const url = prompt('URL du lien :', 'https://');
-    if (!url) return;
-    page.focus();
-    document.execCommand('createLink', false, url);
+  document.getElementById('btnLink').addEventListener('click', async () => {
+    const hasSel = lastRange && !lastRange.collapsed;
+    const fields = [{ key: 'url', label: 'Adresse (URL)', value: 'https://' }];
+    if (!hasSel) fields.push({ key: 'text', label: 'Texte affiché', value: '' });
+    const r = await askInput('Insérer un lien', fields);
+    if (!r || !r.url || r.url === 'https://') return;
+    const url = /^(https?:|mailto:)/i.test(r.url) ? r.url : 'https://' + r.url;
+    restoreRange();
+    if (hasSel) document.execCommand('createLink', false, url);
+    else document.execCommand('insertHTML', false, '<a href="' + escapeHtml(url) + '">' + escapeHtml(r.text || url) + '</a>');
     scheduleSave();
   });
 
@@ -1444,16 +1689,20 @@
     scheduleSave();
   });
 
-  document.getElementById('btnTable').addEventListener('click', () => {
-    const rows = parseInt(prompt('Nombre de lignes :', '3'), 10) || 3;
-    const cols = parseInt(prompt('Nombre de colonnes :', '3'), 10) || 3;
-    if (rows < 1 || cols < 1 || rows > 50 || cols > 20) return;
+  document.getElementById('btnTable').addEventListener('click', async () => {
+    const r = await askInput('Insérer un tableau', [
+      { key: 'rows', label: 'Lignes', value: '3', type: 'number', min: 1, max: 50 },
+      { key: 'cols', label: 'Colonnes', value: '3', type: 'number', min: 1, max: 20 }
+    ]);
+    if (!r) return;
+    const rows = Math.min(50, Math.max(1, parseInt(r.rows, 10) || 3));
+    const cols = Math.min(20, Math.max(1, parseInt(r.cols, 10) || 3));
     let html = '<table>';
     for (let r = 0; r < rows; r++) {
       html += '<tr>' + '<td><br></td>'.repeat(cols) + '</tr>';
     }
     html += '</table><p><br></p>';
-    page.focus();
+    restoreRange();
     document.execCommand('insertHTML', false, html);
     scheduleSave();
     updateCounts();
@@ -1492,24 +1741,16 @@
     const sel = document.getElementById('styleSelect');
     sel.value = ['h1','h2','h3','blockquote'].includes(block) ? block : 'p';
   }
-  page.addEventListener('selectionchange', refreshToolbar);
   document.addEventListener('selectionchange', () => {
     if (document.activeElement === page) refreshToolbar();
   });
 
   /* ---------- Impression & téléchargement ---------- */
   document.getElementById('btnPrint').addEventListener('click', () => {
-    const w = window.open('', '_blank');
-    if (!w) return;
-    w.document.write(
-      '<html><head><title>' + docTitle.value + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,700&display=swap" rel="stylesheet">' +
-      '<style>body{font-family:Inter,sans-serif;line-height:1.7;padding:40px;color:#1c1e21}</style>' +
-      '</head><body>' + page.innerHTML + '</body></html>'
-    );
-    w.document.close();
-    w.focus();
-    setTimeout(() => w.print(), 400);
+    const prev = document.title;
+    document.title = baseName();
+    window.print();
+    document.title = prev;
   });
 
   /* ---------- Imports / Exports multi-formats ---------- */
@@ -1553,13 +1794,13 @@
       download(window.htmlDocx.asBlob(fullHtml()), baseName() + '.docx');
     } else {
       exportDoc();
-      alert('Module .docx indisponible (connexion ?). Export en .doc effectué à la place.');
+      toast('Module .docx indisponible (connexion ?). Export en .doc effectué à la place.');
     }
   }
 
   function exportXlsx() {
     if (!window.XLSX) {
-      alert('Module Excel indisponible (connexion ?).');
+      toast('Module Excel indisponible (connexion ?).');
       return;
     }
     const wb = XLSX.utils.book_new();
@@ -1578,7 +1819,7 @@
 
   function exportPptx() {
     if (!window.PptxGenJS) {
-      alert('Module PowerPoint indisponible (connexion ?).');
+      toast('Module PowerPoint indisponible (connexion ?).');
       return;
     }
     const pptx = new PptxGenJS();
@@ -1621,6 +1862,92 @@
     download(new Blob(['\ufeff' + page.innerText], { type: 'text/plain;charset=utf-8' }), baseName() + '.txt');
   });
 
+  /* ---------- Images, séparateur, thème, Tab, Markdown ---------- */
+  const imageInput = document.getElementById('imageInput');
+  document.getElementById('btnImage').addEventListener('click', () => imageInput.click());
+  imageInput.addEventListener('change', () => {
+    const file = imageInput.files[0];
+    imageInput.value = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 1100 / img.width);
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        const type = file.type === 'image/jpeg' ? 'image/jpeg' : 'image/png';
+        restoreRange();
+        document.execCommand('insertHTML', false, '<img src="' + c.toDataURL(type, 0.85) + '" alt="' + escapeHtml(file.name) + '">');
+        scheduleSave();
+        refreshPagesDebounced();
+      };
+      img.onerror = () => toast('Image illisible.');
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  document.getElementById('btnHr').addEventListener('click', () => {
+    restoreRange();
+    document.execCommand('insertHorizontalRule');
+    scheduleSave();
+  });
+
+  document.getElementById('btnTheme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('hydrogen.theme', next); } catch (e) {}
+  });
+
+  page.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    e.preventDefault();
+    const b = currentBlock();
+    if (b && b.tagName === 'LI') document.execCommand(e.shiftKey ? 'outdent' : 'indent');
+    else document.execCommand('insertText', false, '\t');
+  });
+
+  function htmlToMarkdown(root) {
+    const inline = n => {
+      if (n.nodeType === 3) return n.nodeValue.replace(/\s+/g, ' ');
+      if (n.nodeType !== 1) return '';
+      const t = n.tagName;
+      const c = [...n.childNodes].map(inline).join('');
+      if (t === 'BR') return '  \n';
+      if (t === 'B' || t === 'STRONG') return c.trim() ? '**' + c.trim() + '**' : c;
+      if (t === 'I' || t === 'EM') return c.trim() ? '*' + c.trim() + '*' : c;
+      if (t === 'S' || t === 'STRIKE' || t === 'DEL') return '~~' + c + '~~';
+      if (t === 'A') return '[' + c + '](' + (n.getAttribute('href') || '') + ')';
+      if (t === 'IMG') return '![' + (n.alt || '') + '](image)';
+      return c;
+    };
+    const block = n => {
+      if (n.nodeType === 3) return n.nodeValue.trim() ? n.nodeValue.trim() + '\n\n' : '';
+      if (n.nodeType !== 1) return '';
+      const t = n.tagName;
+      const txt = inline(n).trim();
+      if (/^H[1-6]$/.test(t)) return '#'.repeat(+t[1]) + ' ' + txt + '\n\n';
+      if (t === 'UL' || t === 'OL') return [...n.children].map((li, i) => (t === 'OL' ? (i + 1) + '. ' : '- ') + inline(li).trim()).join('\n') + '\n\n';
+      if (t === 'BLOCKQUOTE') return txt.split('\n').map(l => '> ' + l).join('\n') + '\n\n';
+      if (t === 'HR') return '---\n\n';
+      if (t === 'TABLE') {
+        const rows = [...n.rows].map(r => [...r.cells].map(c => c.innerText.trim().replace(/\|/g, '\\|').replace(/\n/g, ' ')));
+        if (!rows.length) return '';
+        return rows.map((r, i) => '| ' + r.join(' | ') + ' |' + (i === 0 ? '\n|' + ' --- |'.repeat(r.length) : '')).join('\n') + '\n\n';
+      }
+      if (t === 'DIV' && n.querySelector('p,div,ul,ol,table,h1,h2,h3')) return [...n.childNodes].map(block).join('');
+      return txt ? txt + '\n\n' : '';
+    };
+    return [...root.childNodes].map(block).join('').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+  }
+  document.getElementById('dlMd').addEventListener('click', () => {
+    dlMenu.classList.remove('open');
+    download(new Blob([htmlToMarkdown(page)], { type: 'text/markdown;charset=utf-8' }), baseName() + '.md');
+  });
+
   /* ---------- Raccourcis ---------- */
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 's') {
@@ -1641,6 +1968,19 @@
   const findPanel = document.getElementById('findPanel');
   const findInput = document.getElementById('findInput');
   const replaceInput = document.getElementById('replaceInput');
+  const findCase = document.getElementById('findCase');
+  const findCount = document.getElementById('findCount');
+  const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  function updateFindCount() {
+    const term = findInput.value;
+    if (!term) { findCount.textContent = ''; return; }
+    const m = page.innerText.match(new RegExp(escRe(term), findCase.checked ? 'g' : 'gi'));
+    const n = m ? m.length : 0;
+    findCount.textContent = n + ' résultat' + (n > 1 ? 's' : '');
+  }
+  findInput.addEventListener('input', updateFindCount);
+  findCase.addEventListener('change', updateFindCount);
 
   function openFind() {
     findPanel.classList.add('open');
@@ -1659,7 +1999,7 @@
     const term = findInput.value;
     if (!term) return false;
     try {
-      return window.find(term, false, false, true, false, false, false);
+      return window.find(term, findCase.checked, false, true, false, false, false);
     } catch (e) {
       return false;
     }
@@ -1669,7 +2009,7 @@
     const term = findInput.value;
     if (!term) return;
     const sel = window.getSelection();
-    if (sel && sel.toString() === term) {
+    if (sel && (findCase.checked ? sel.toString() === term : sel.toString().toLowerCase() === term.toLowerCase())) {
       page.focus();
       document.execCommand('insertText', false, replaceInput.value);
       findNext();
@@ -1683,19 +2023,25 @@
   function replaceAllMatches() {
     const term = findInput.value;
     if (!term) return;
+    commitSave();
+    const re = new RegExp(escRe(term), findCase.checked ? 'g' : 'gi');
     const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) nodes.push(walker.currentNode);
     let count = 0;
     nodes.forEach(n => {
-      if (n.nodeValue.includes(term)) {
-        count += n.nodeValue.split(term).length - 1;
-        n.nodeValue = n.nodeValue.split(term).join(replaceInput.value);
-      }
+      const out = n.nodeValue.replace(re, () => { count++; return replaceInput.value; });
+      if (out !== n.nodeValue) n.nodeValue = out;
     });
-    scheduleSave();
-    updateCounts();
-    if (count) alert(count + ' remplacement' + (count > 1 ? 's' : '') + ' effectué' + (count > 1 ? 's' : '') + '.');
+    if (count) {
+      forceHist = true;
+      commitSave();
+      updateCounts();
+      updateFindCount();
+      toast(count + ' remplacement' + (count > 1 ? 's' : '') + ' — l’ancienne version est dans Fichier › Historique.', 4000);
+    } else {
+      toast('Aucun résultat.');
+    }
   }
 
   document.getElementById('findNext').addEventListener('click', () => {
@@ -1787,7 +2133,7 @@
     const z = parseFloat(page.style.zoom || '1') || 1;
     const rect = page.getBoundingClientRect();
     const canvasRect = canvas.getBoundingClientRect();
-    const rel = canvas.scrollTop + (rect.top - canvasRect.top);
+    const rel = canvasRect.top - rect.top + 40;
     const idx = Math.floor(Math.max(0, rel) / (PAGE_H * z));
     return Math.min(idx, pageCount - 1);
   }
@@ -1907,6 +2253,7 @@
     const t = TEMPLATES[tplKey] || TEMPLATES.vierge;
     page.innerHTML = t.html;
     docTitle.value = t.title;
+    applySavedFont('', '');
     commitSave();
     updateCounts();
     refreshPagesDebounced();
@@ -1922,7 +2269,7 @@
     const d = readDocs()[id] || {};
     page.innerHTML = d.html || '';
     docTitle.value = d.title || 'Document sans titre';
-    applySavedFont(d.font || '');
+    applySavedFont(d.font || '', d.size || '');
     updateCounts();
     refreshPagesDebounced();
     closeFileDrawer();
@@ -1955,12 +2302,13 @@
   document.getElementById('drawerPrint').addEventListener('click', () => { closeFileDrawer(); document.getElementById('btnPrint').click(); });
   document.getElementById('drawerShare').addEventListener('click', shareDoc);
   document.getElementById('drawerCloseDoc').addEventListener('click', () => {
-    if (!confirm('Fermer ce document ? Il restera disponible dans « Récents ».')) return;
+    if (!confirm('Supprimer ce document de cet appareil ? Cette action est définitive.')) return;
     commitSave();
     const docs = readDocs();
     delete docs[docId];
     try { localStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch (e) {}
     try { localStorage.removeItem('hydrogen.hist.' + docId); } catch (e) {}
+    try { localStorage.setItem(RECENTS_KEY, JSON.stringify((JSON.parse(localStorage.getItem(RECENTS_KEY)) || []).filter(r => r.id !== docId))); } catch (e) {}
     docId = 'd' + Date.now().toString(36);
     localStorage.setItem(DOCID_KEY, docId);
     page.innerHTML = '';
@@ -2052,7 +2400,7 @@
     }
     try {
       await navigator.clipboard.writeText(text);
-      alert('Contenu copié dans le presse-papiers — colle-le où tu veux le partager.');
+      toast('Contenu copié dans le presse-papiers — colle-le où tu veux le partager.');
     } catch (e) {
       prompt('Copie le texte ci-dessous pour le partager :', text.slice(0, 1000));
     }
@@ -2090,10 +2438,14 @@
           ' ne permet pas une conversion parfaite. Pour un résultat fidèle, enregistre d\'abord le fichier en .docx depuis Word.</em></p><p>' +
           text.split('\n').map(escapeHtml).join('</p><p>') + '</p>';
       } else if (ext === 'html' || ext === 'htm') {
-        const tpl = document.createElement('div');
-        tpl.innerHTML = await file.text();
-        tpl.querySelectorAll('script,style,link,meta,iframe,object,embed').forEach(el => el.remove());
+        const tpl = new DOMParser().parseFromString(await file.text(), 'text/html').body;
+        tpl.querySelectorAll('script,style,link,meta,iframe,object,embed,form,base').forEach(el => el.remove());
+        tpl.querySelectorAll('*').forEach(el => [...el.attributes].forEach(at => {
+          if (/^on/i.test(at.name) || /^\s*javascript:/i.test(at.value)) el.removeAttribute(at.name);
+        }));
         html = tpl.innerHTML;
+      } else if (ext === 'md') {
+        html = mdToHtml(await file.text(), true);
       } else {
         html = '<p>' + (await file.text()).split('\n').map(escapeHtml).join('</p><p>') + '</p>';
       }
@@ -2101,11 +2453,12 @@
       scheduleSave();
       updateCounts();
     } catch (err) {
-      alert('Impossible d\'ouvrir ce fichier : ' + err.message);
+      toast('Impossible d\'ouvrir ce fichier : ' + err.message);
     }
     fileInput.value = '';
   });
 
+  document.execCommand('defaultParagraphSeparator', false, 'p');
   load();
   updateCounts();
   refreshToolbar();
@@ -2162,12 +2515,24 @@
   }
 
   const chatAnswer = document.getElementById('chatAnswer');
+  const CHAT_EMPTY_HTML = chatAnswer.innerHTML;
+  document.getElementById('chatNew').addEventListener('click', () => {
+    if (chatBusy) return;
+    chatHistory = [];
+    chatAnswer.innerHTML = CHAT_EMPTY_HTML;
+  });
+  chatAnswer.addEventListener('click', e => {
+    const b = e.target.closest('.suggest');
+    if (!b) return;
+    chatText.value = b.dataset.q;
+    sendChat();
+  });
 
   function setAnswerStatus(text) {
     chatAnswer.innerHTML = '<div class="answer-status">' + escapeHtml(text) + '</div>';
   }
 
-  function mdToHtml(md) {
+  function mdToHtml(md, docMode) {
     const inline = s => escapeHtml(s)
       .replace(/`([^`]+)`/g, '<code>$1</code>')
       .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
@@ -2185,28 +2550,31 @@
           codeBuf.length = 0;
           inCode = false;
         } else {
-          if (inList) { html += '</ul>'; inList = false; }
+          if (inList) { html += '</' + inList + '>'; inList = false; }
           inCode = true;
         }
         continue;
       }
       if (inCode) { codeBuf.push(line); continue; }
-      if (/^\s*[-*]\s+/.test(line)) {
-        if (!inList) { html += '<ul>'; inList = true; }
-        html += '<li>' + inline(line.replace(/^\s*[-*]\s+/, '')) + '</li>';
+      const lm = line.match(/^\s*([-*]|\d+[.)])\s+(.*)/);
+      if (lm) {
+        const tag = /\d/.test(lm[1]) ? 'ol' : 'ul';
+        if (inList && inList !== tag) { html += '</' + inList + '>'; inList = false; }
+        if (!inList) { html += '<' + tag + '>'; inList = tag; }
+        html += '<li>' + inline(lm[2]) + '</li>';
         continue;
       }
-      if (inList) { html += '</ul>'; inList = false; }
+      if (inList) { html += '</' + inList + '>'; inList = false; }
       const h = line.match(/^(#{1,3})\s+(.*)/);
       if (h) {
-        const lvl = 4 - h[1].length;
+        const lvl = docMode ? h[1].length : 4 - h[1].length;
         html += '<h' + lvl + '>' + inline(h[2]) + '</h' + lvl + '>';
         continue;
       }
       if (!line.trim()) continue;
       html += '<p>' + inline(line) + '</p>';
     }
-    if (inList) html += '</ul>';
+    if (inList) html += '</' + inList + '>';
     if (inCode) html += '<pre><code>' + escapeHtml(codeBuf.join('\n')) + '</code></pre>';
     return html;
   }
@@ -2404,12 +2772,22 @@
   function applyAction(a) {
     const text = a.text || '';
     if (a.action === 'insert') {
-      page.focus();
-      document.execCommand('insertText', false, text);
+      restoreRange();
+      if (/\n/.test(text.trim())) document.execCommand('insertHTML', false, mdToHtml(text, true));
+      else document.execCommand('insertText', false, text);
     } else if (a.action === 'append') {
-      page.innerHTML += '<p>' + escapeHtml(text) + '</p>';
+      const r = document.createRange();
+      r.selectNodeContents(page);
+      r.collapse(false);
+      page.focus();
+      const sl = window.getSelection();
+      sl.removeAllRanges();
+      sl.addRange(r);
+      document.execCommand('insertHTML', false, mdToHtml(text, true));
     } else if (a.action === 'replace_all') {
-      page.textContent = text;
+      page.focus();
+      selectAllDoc();
+      document.execCommand('insertHTML', false, mdToHtml(text, true));
     } else if (a.action === 'format') {
       applyFormat(a);
     } else if (a.action === 'style') {
@@ -2435,7 +2813,8 @@
     const res = await fetch(aiCfg.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + aiCfg.key },
-      body: JSON.stringify({ model: aiCfg.model, temperature: 0.6, messages })
+      body: JSON.stringify({ model: aiCfg.model, temperature: 0.6, messages }),
+      signal: window.AbortSignal && AbortSignal.timeout ? AbortSignal.timeout(60000) : undefined
     });
     if (!res.ok) {
       const detail = await res.text().catch(() => '');
@@ -2733,6 +3112,93 @@
       sendMini();
     }
   });
+  /* ---------- Menus (Fichier, Édition, Affichage…) ---------- */
+  const MENUS = {
+    edit: [['Annuler', 'cmd:undo'], ['Rétablir', 'cmd:redo'], '-', ['Couper', 'cmd:cut'], ['Copier', 'cmd:copy'], ['Coller', '#btnPaste'], '-', ['Tout sélectionner', 'cmd:selectAll'], ['Rechercher et remplacer', '#btnFind']],
+    view: [['Thème clair / sombre', '#btnTheme'], ['Afficher / masquer les pages', '#pagesToggle'], '-', ['Zoom 75 %', 'zoom:0.75'], ['Zoom 100 %', 'zoom:1'], ['Zoom 125 %', 'zoom:1.25'], ['Zoom 150 %', 'zoom:1.5']],
+    insert: [['Lien', '#btnLink'], ['Tableau', '#btnTable'], ['Image', '#btnImage'], ['Ligne de séparation', '#btnHr']],
+    format: [['Gras', 'cmd:bold'], ['Italique', 'cmd:italic'], ['Souligné', 'cmd:underline'], ['Barré', 'cmd:strikeThrough'], ['Exposant', 'cmd:superscript'], ['Indice', 'cmd:subscript'], '-', ['Titre 1', 'blk:h1'], ['Titre 2', 'blk:h2'], ['Titre 3', 'blk:h3'], ['Texte normal', 'blk:p'], '-', ['Supprimer le lien', '#btnUnlink'], ['Effacer la mise en forme', '#btnClearFormat']],
+    tools: [['Rechercher et remplacer', '#btnFind'], ['Paramètres de l’IA', '#chatSettings'], ['Imprimer', '#btnPrint']]
+  };
+  const menuPop = document.createElement('div');
+  menuPop.className = 'menu-pop';
+  document.body.appendChild(menuPop);
+  const menuBtns = [...document.querySelectorAll('.menu-btn[data-menu]')];
+  function closeMenu() {
+    menuPop.classList.remove('open');
+    menuBtns.forEach(x => x.classList.remove('open'));
+  }
+  function runMenu(a) {
+    if (a[0] === '#') { document.querySelector(a).click(); return; }
+    const [k, v] = a.split(':');
+    if (k === 'zoom') {
+      const z = document.getElementById('zoomSelect');
+      z.value = v;
+      z.dispatchEvent(new Event('change'));
+      return;
+    }
+    restoreRange();
+    if (k === 'cmd') document.execCommand(v, false, null);
+    if (k === 'blk') document.execCommand('formatBlock', false, '<' + v + '>');
+    refreshToolbar();
+    scheduleSave();
+  }
+  function openMenu(b) {
+    menuPop.innerHTML = '';
+    MENUS[b.dataset.menu].forEach(it => {
+      if (it === '-') {
+        const d = document.createElement('div');
+        d.className = 'menu-sep';
+        menuPop.appendChild(d);
+        return;
+      }
+      const i = document.createElement('button');
+      i.textContent = it[0];
+      i.addEventListener('mousedown', e => e.preventDefault());
+      i.addEventListener('click', () => { closeMenu(); runMenu(it[1]); });
+      menuPop.appendChild(i);
+    });
+    const r = b.getBoundingClientRect();
+    menuPop.style.left = r.left + 'px';
+    menuPop.style.top = (r.bottom + 2) + 'px';
+    menuPop.classList.add('open');
+    menuBtns.forEach(x => x.classList.toggle('open', x === b));
+  }
+  menuBtns.forEach(b => {
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', e => {
+      e.stopPropagation();
+      if (b.classList.contains('open')) closeMenu(); else openMenu(b);
+    });
+    b.addEventListener('mouseenter', () => { if (menuPop.classList.contains('open')) openMenu(b); });
+  });
+  document.addEventListener('click', closeMenu);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+
+  /* ---------- Taille de police − / + et règle ---------- */
+  const fsSel = document.getElementById('fontSize');
+  [['fsMinus', -1], ['fsPlus', 1]].forEach(([id, d]) => {
+    const b = document.getElementById(id);
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => {
+      const i = fsSel.selectedIndex + d;
+      if (i < 0 || i >= fsSel.options.length) return;
+      fsSel.selectedIndex = i;
+      fsSel.dispatchEvent(new Event('change'));
+    });
+  });
+  const rulerIn = document.getElementById('rulerIn');
+  for (let i = 1; i <= 20; i++) {
+    const n = document.createElement('span');
+    n.style.left = (i * 37.8) + 'px';
+    n.textContent = i;
+    rulerIn.appendChild(n);
+  }
+  document.getElementById('zoomSelect').addEventListener('change', e => {
+    rulerIn.parentElement.style.visibility = e.target.value === '1' ? '' : 'hidden';
+  });
+
+  document.querySelectorAll('button[title]').forEach(b => { if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title); });
 </script>
 </body>
 </html>
