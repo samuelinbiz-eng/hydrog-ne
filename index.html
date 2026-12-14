@@ -434,19 +434,23 @@
     padding: 32px 16px 60px;
   }
 
-  /* ---------- Barre latérale des pages ---------- */
+  /* ---------- Barre latérale des pages (flottante) ---------- */
   .pages-bar {
+    position: fixed;
+    left: 8px;
+    top: 100px;
+    bottom: 16px;
     width: 44px;
-    background: var(--surface);
+    background: transparent;
     display: flex;
     flex-direction: column;
     align-items: center;
-    padding: 10px 0;
-    flex-shrink: 0;
+    padding: 0;
+    z-index: 38;
     transition: width .18s ease;
     overflow: hidden;
   }
-  .pages-bar.expanded { width: 136px; }
+  .pages-bar.expanded { width: 116px; }
   .pages-toggle {
     border: none;
     background: transparent;
@@ -465,13 +469,15 @@
   .pages-list {
     display: none;
     flex-direction: column;
-    gap: 8px;
-    padding: 12px 8px;
+    gap: 10px;
+    padding: 10px 4px;
     overflow-y: auto;
     width: 100%;
     align-items: center;
     flex: 1;
+    scrollbar-width: none;
   }
+  .pages-list::-webkit-scrollbar { display: none; }
   .pages-bar.expanded .pages-list { display: flex; }
   .page-thumb {
     border: none;
@@ -485,16 +491,15 @@
     border-radius: 12px;
     width: 100%;
   }
-  .page-thumb:hover { background: var(--hover); }
-  .page-thumb.active { background: var(--accent-soft); }
+  .page-thumb:hover .thumb-frame { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .page-thumb.active .thumb-frame { outline: 2px solid var(--accent); outline-offset: 2px; }
   .thumb-frame {
     width: 94px;
     height: 133px;
-    background: var(--surface);
-    border-radius: 8px;
+    background: transparent;
+    border-radius: 0;
     overflow: hidden;
     position: relative;
-    box-shadow: inset 0 0 0 1px var(--border);
     flex-shrink: 0;
   }
   .thumb-content {
@@ -571,6 +576,7 @@
     .page { padding: 32px 20px; min-height: 720px; }
     .statusbar { gap: 12px; padding: 6px 12px; }
     .chat { left: 10px; right: 10px; width: auto; bottom: 74px; height: min(62dvh, 520px); }
+    .pages-bar { top: 108px; }
     .fab { left: 12px; bottom: 14px; }
   }
 </style>
@@ -616,9 +622,6 @@
   <div class="editor-col">
 
   <div class="topbar">
-    <button class="tool" id="chatToggle" title="Assistant IA" style="margin-right:2px">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-    </button>
     <input class="doc-title" id="docTitle" value="Document sans titre" spellcheck="false">
     <span class="save-state" id="saveState">Enregistré</span>
     <div class="spacer"></div>
@@ -1496,10 +1499,6 @@
   const storedOpen = localStorage.getItem(CHAT_OPEN_KEY);
   setChatOpen(storedOpen === null ? window.innerWidth > 700 : storedOpen === '1');
 
-  document.getElementById('chatToggle').addEventListener('click', () => {
-    setChatOpen(chatPanel.classList.contains('hidden'));
-    if (!chatPanel.classList.contains('hidden')) chatText.focus();
-  });
   document.getElementById('chatClose').addEventListener('click', () => setChatOpen(false));
   chatFab.addEventListener('click', () => {
     setChatOpen(true);
