@@ -76,7 +76,7 @@
     height: 48px;
     border: none;
     border-radius: 50%;
-    background: var(--accent);
+    background: transparent;
     color: #fff;
     display: grid;
     place-items: center;
@@ -853,11 +853,12 @@
   .zoom-select:hover { background: var(--hover); }
 
   /* Assistant */
-  .chat-head { padding: 14px 12px 12px 16px; border-bottom: 1px solid var(--border); font-size: 14px; }
+  .chat-head { padding: 14px 12px 12px 16px; border-bottom: none; font-size: 14px; }
   .dot-live { background: #2fb36d; box-shadow: 0 0 0 3px rgba(47,179,109,.18); }
   .chat-answer { padding: 16px; font-size: 13.5px; }
-  .chat-input { padding: 12px; border-top: 1px solid var(--border); }
-  .chat .input-capsule { background: transparent; border: 1px solid var(--border); border-radius: 999px; padding: 5px 5px 5px 6px; transition: border-color .12s ease, box-shadow .12s ease; }
+  .chat-input { padding: 12px; border-top: none; }
+  .chat .input-capsule { background: transparent; border: none; border-radius: 999px; padding: 5px 5px 5px 6px; }
+  .chat .input-capsule:focus-within { border: none; box-shadow: none; }
   .input-capsule:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
   .input-capsule textarea { height: 52px; padding: 13px 4px 13px 14px; outline: none !important; font-size: 12px; }
   .send-btn { border-radius: 50%; }
@@ -880,7 +881,8 @@
   .file-body h4 { letter-spacing: .04em; }
   .page-thumb.active .thumb-frame, .page-thumb:hover .thumb-frame { outline-offset: 1px; }
   .thumb-frame { box-shadow: 0 0 0 1px var(--border); border-radius: 3px; }
-  .fab { box-shadow: var(--pop); border-radius: 14px; width: 50px; height: 50px; }
+  .fab { box-shadow: none; border-radius: 50%; width: 50px; height: 50px; }
+  .fab img { width: 44px; height: 44px; border-radius: 50%; }
 
   /* ---------- En-tête façon Docs ---------- */
   :root { --tb: #edf2fa; }
