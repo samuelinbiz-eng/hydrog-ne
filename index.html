@@ -771,11 +771,13 @@
     .statusbar { gap: 12px; padding: 6px 12px; }
     .chat { left: 10px; right: 10px; width: auto; bottom: 74px; height: min(62dvh, 520px); border-radius: var(--radius); }
     .pages-bar { top: 108px; }
+    .fab { left: 12px; bottom: 14px; }
+  }
 
   @media (min-width: 1025px) {
     #chatClose { display: none; }
-  }
-    .fab { left: 12px; bottom: 14px; }
+    .chat { position: static; width: 340px; height: auto; border-radius: 0; flex-shrink: 0; }
+    .pages-bar { left: 356px; }
   }
 </style>
 </head>
