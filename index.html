@@ -403,8 +403,69 @@
   }
   select.tool-select:hover { background: var(--hover); }
   select#fontSize { width: 64px; }
-  select#fontName { width: 130px; }
   select#lineHeight { width: 52px; }
+
+  .font-btn {
+    font: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    border: none;
+    border-radius: 999px;
+    background: var(--hover);
+    padding: 6px 14px;
+    height: 32px;
+    cursor: pointer;
+    outline: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 160px;
+    flex-shrink: 0;
+  }
+  .font-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .font-panel {
+    position: fixed;
+    top: 96px;
+    left: 12px;
+    width: 280px;
+    max-width: calc(100vw - 24px);
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 10px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 48;
+  }
+  .font-panel.open { display: flex; }
+  .font-panel input {
+    font: inherit;
+    font-size: 13px;
+    border: none;
+    background: var(--hover);
+    border-radius: 999px;
+    padding: 8px 14px;
+    outline: none;
+    color: var(--text);
+  }
+  .font-list { max-height: 320px; overflow-y: auto; display: flex; flex-direction: column; }
+  .font-item {
+    border: none;
+    background: transparent;
+    font-size: 14px;
+    text-align: left;
+    padding: 8px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .font-item:hover { background: var(--hover); }
+  .font-item.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
 
   .color-btn { position: relative; }
   .color-dot {
@@ -669,16 +730,9 @@
       <option value="blockquote">Citation</option>
     </select>
 
-    <select class="tool-select" id="fontName" title="Police">
-      <option value="" selected>Police</option>
-      <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
-      <option value="Inter">Inter</option>
-      <option value="Arial">Arial</option>
-      <option value="Georgia">Georgia</option>
-      <option value="Times New Roman">Times New Roman</option>
-      <option value="Courier New">Courier New</option>
-      <option value="Verdana">Verdana</option>
-    </select>
+    <button class="font-btn" id="fontBtn" title="Police (Google Fonts)"><span>Police</span>
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+    </button>
 
     <select class="tool-select" id="fontSize" title="Taille de police">
       <option value="2">11</option>
@@ -798,7 +852,7 @@
     <span id="wordCount">0 mot</span>
     <span id="charCount">0 caractère</span>
     <div class="spacer"></div>
-    <span>Inter</span>
+    <span id="docFontLabel">Inter</span>
     <select class="zoom-select" id="zoomSelect" title="Zoom">
       <option value="0.75">75 %</option>
       <option value="0.9">90 %</option>
@@ -810,6 +864,11 @@
 
   </div>
 
+</div>
+
+<div class="font-panel" id="fontPanel">
+  <input id="fontSearch" placeholder="Rechercher une police…">
+  <div class="font-list" id="fontList"></div>
 </div>
 
 <div class="find-panel" id="findPanel">
@@ -902,6 +961,13 @@
       if (data) {
         page.innerHTML = data.html || '';
         docTitle.value = data.title || 'Document sans titre';
+        if (data.font) {
+          page.style.fontFamily = data.font;
+          ensureFontLink(data.font.replace(/['"]/g, '').split(',')[0].trim());
+          docFontLabel.textContent = data.font.replace(/['"]/g, '').split(',')[0].trim();
+          currentFont = data.font.replace(/['"]/g, '').split(',')[0].trim();
+          fontBtn.querySelector('span').textContent = currentFont;
+        }
       }
     } catch (e) { /* ignore */ }
   }
@@ -914,6 +980,7 @@
       localStorage.setItem(STORE_KEY, JSON.stringify({
         html: page.innerHTML,
         title: docTitle.value,
+        font: page.style.fontFamily || '',
         savedAt: Date.now()
       }));
       saveState.textContent = 'Enregistré';
@@ -954,14 +1021,117 @@
     scheduleSave();
   });
 
-  document.getElementById('fontName').addEventListener('change', e => {
-    if (!e.target.value) return;
-    document.execCommand('styleWithCSS', false, true);
-    document.execCommand('fontName', false, e.target.value);
-    document.execCommand('styleWithCSS', false, false);
-    e.target.selectedIndex = 0;
+  /* ---------- Sélecteur de polices Google Fonts ---------- */
+  const FALLBACK_FONTS = ['Plus Jakarta Sans','Inter','Roboto','Open Sans','Lato','Montserrat','Poppins','Raleway','Nunito','Nunito Sans','Work Sans','Rubik','Karla','Manrope','DM Sans','Mulish','Barlow','Barlow Condensed','Roboto Condensed','Roboto Slab','Roboto Mono','Oswald','Playfair Display','Merriweather','PT Sans','PT Serif','Source Sans 3','Source Serif 4','IBM Plex Sans','IBM Plex Serif','IBM Plex Mono','Fira Sans','Fira Code','JetBrains Mono','Space Grotesk','Space Mono','Quicksand','Comfortaa','Josefin Sans','Cormorant','Cormorant Garamond','Crimson Text','Crimson Pro','Libre Baskerville','Libre Franklin','Arvo','Bitter','Cardo','Lora','Vollkorn','Spectral','Alegreya','Alegreya Sans','Cuprum','Exo','Exo 2','Heebo','Hind','Inconsolata','Jost','Kanit','Maven Pro','Noto Sans','Noto Serif','Overpass','Oxygen','Pacifico','Prompt','Public Sans','Questrial','Rajdhani','Red Hat Display','Red Hat Text','Saira','Signika','Anton','Archivo','Asap','Cabin','Catamaran','Dosis','Droid Serif','EB Garamond','Epilogue','Figtree','Gothic A1','Hanken Grotesk','Kalam','Lekton','Lexend','Lobster','Marcellus','Mukta','Nanum Gothic','Outfit','Overlock','Philosopher','Pridi','Quattrocento','Recursive','Righteous','Satisfy','Sen','Sora','Staatliches','Tajawal','Telex','Tenor Sans','Tinos','Titan One','Ubuntu','Ubuntu Mono','Unbounded','Urbanist','Varela Round','Vollkorn SC','Yeseva One','Zilla Slab'];
+
+  const fontPanel = document.getElementById('fontPanel');
+  const fontList = document.getElementById('fontList');
+  const fontSearch = document.getElementById('fontSearch');
+  const fontBtn = document.getElementById('fontBtn');
+  const docFontLabel = document.getElementById('docFontLabel');
+  const loadedFonts = new Set();
+  let allFonts = null;
+  let currentFont = '';
+
+  function ensureFontLink(family) {
+    if (loadedFonts.has(family)) return;
+    loadedFonts.add(family);
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(family).replace(/%20/g, '+') + ':ital,wght@0,400;0,700;1,400&display=swap';
+    document.head.appendChild(link);
+  }
+
+  async function loadFontList() {
+    if (allFonts) return allFonts;
+    try {
+      const cached = JSON.parse(localStorage.getItem('hydrogen.fonts') || 'null');
+      if (Array.isArray(cached) && cached.length > 100) {
+        allFonts = cached;
+        return allFonts;
+      }
+    } catch (e) {}
+    try {
+      const res = await fetch('https://fonts.google.com/metadata/fonts');
+      let text = await res.text();
+      if (text.startsWith(")]}'")) text = text.slice(text.indexOf('\n') + 1);
+      const data = JSON.parse(text);
+      const names = (data.familyMetadataList || []).map(f => f.family).sort((a, b) => a.localeCompare(b, 'fr'));
+      if (names.length > 100) {
+        allFonts = names;
+        try { localStorage.setItem('hydrogen.fonts', JSON.stringify(names)); } catch (e) {}
+        return allFonts;
+      }
+    } catch (e) {}
+    allFonts = FALLBACK_FONTS;
+    return allFonts;
+  }
+
+  function renderFontList(filter) {
+    fontList.innerHTML = '';
+    const f = (filter || '').toLowerCase();
+    const names = allFonts.filter(n => n.toLowerCase().includes(f)).slice(0, 400);
+    names.forEach(name => {
+      const item = document.createElement('button');
+      item.className = 'font-item' + (name === currentFont ? ' active' : '');
+      item.dataset.f = name;
+      item.textContent = name;
+      item.style.fontFamily = "'" + name + "', sans-serif";
+      item.addEventListener('mouseenter', () => ensureFontLink(name));
+      item.addEventListener('click', () => pickFont(name));
+      fontList.appendChild(item);
+    });
+  }
+
+  async function openFontPanel() {
+    fontPanel.classList.add('open');
+    if (!allFonts) {
+      fontList.innerHTML = '<span class="font-item">Chargement des polices…</span>';
+      await loadFontList();
+    }
+    renderFontList(fontSearch.value);
+    fontSearch.focus();
+    fontSearch.select();
+  }
+
+  function pickFont(name) {
+    currentFont = name;
+    ensureFontLink(name);
+    fontBtn.querySelector('span').textContent = name;
+    docFontLabel.textContent = name;
+    fontPanel.classList.remove('open');
+    const sel = window.getSelection();
     page.focus();
+    if (!sel || sel.isCollapsed) {
+      page.style.fontFamily = "'" + name + "', sans-serif";
+      refreshPagesDebounced();
+    } else {
+      document.execCommand('styleWithCSS', false, true);
+      document.execCommand('fontName', false, name);
+      document.execCommand('styleWithCSS', false, false);
+    }
     scheduleSave();
+  }
+
+  fontBtn.addEventListener('click', e => {
+    e.stopPropagation();
+    if (fontPanel.classList.contains('open')) {
+      fontPanel.classList.remove('open');
+    } else {
+      openFontPanel();
+    }
+  });
+  fontSearch.addEventListener('input', () => renderFontList(fontSearch.value));
+  fontSearch.addEventListener('keydown', e => {
+    if (e.key === 'Escape') fontPanel.classList.remove('open');
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const first = fontList.querySelector('.font-item');
+      if (first) pickFont(first.dataset.f);
+    }
+  });
+  document.addEventListener('click', e => {
+    if (!fontPanel.contains(e.target) && e.target !== fontBtn && !fontBtn.contains(e.target)) fontPanel.classList.remove('open');
   });
 
   function currentBlock() {
