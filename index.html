@@ -846,7 +846,7 @@
   select#fontSize { width: 62px; }
 
   /* Feuille */
-  .canvas { padding: 36px 16px 80px; background: var(--bg); }
+  .canvas { padding: 18px 16px 80px; background: var(--bg); }
   .page h1 { font-size: 28px; line-height: 1.25; letter-spacing: -.02em; }
   .page h2 { font-size: 22px; line-height: 1.3; }
   .page h3 { font-size: 17px; line-height: 1.35; }
@@ -902,13 +902,15 @@
   [data-theme="dark"] { --tb: #1f242d; }
   .editor-col { background: var(--surface); }
   .tb-hidden { display: none !important; }
-  .topbar { height: auto; padding: 8px 16px 4px; gap: 12px; border-bottom: none; }
-  .brand-mark img { height: 40px; }
-  .top-main { display: flex; flex-direction: column; min-width: 0; }
-  .title-row { display: flex; align-items: center; gap: 10px; }
-  .doc-title { font-size: 17px; font-weight: 500; padding: 2px 8px; margin-left: -8px; width: 280px; }
-  .menubar { display: flex; gap: 2px; margin-left: -4px; }
-  .menu-btn { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 3px 9px; border-radius: 6px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .topbar { height: auto; padding: 5px 14px; gap: 8px; border-bottom: none; align-items: center; }
+  .brand-mark img { height: 30px; }
+  .top-main { display: flex; flex-direction: row; align-items: center; min-width: 0; flex: 1; gap: 6px; }
+  .menubar { display: flex; gap: 1px; margin-left: 0; order: -1; flex-shrink: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; max-width: 48vw; }
+  .menubar::-webkit-scrollbar { display: none; }
+  .title-row { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 110px; }
+  .doc-title { font-size: 15px; font-weight: 500; padding: 3px 8px; margin-left: 0; width: auto; flex: 1 1 140px; min-width: 100px; max-width: 300px; }
+  .save-state { flex-shrink: 0; }
+  .menu-btn { border: none; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 4px 9px; border-radius: 8px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .menu-btn svg { width: 14px; height: 14px; color: var(--icon); flex-shrink: 0; }
   .menu-btn:hover, .menu-btn.open { background: var(--hover); }
   .menu-pop { position: fixed; display: none; flex-direction: column; min-width: 240px; background: var(--surface); border-radius: 12px; box-shadow: var(--pop); padding: 6px; z-index: 60; }
@@ -919,14 +921,14 @@
   .menu-pop button:hover { background: var(--hover); }
   .menu-sep { height: 1px; background: var(--border); margin: 5px 4px; }
   .dl-menu { top: 56px; }
-  .toolbar { margin: 4px 14px 6px; padding: 0 10px; height: 42px; border-radius: 14px; background: var(--tb); border-bottom: none; flex-wrap: nowrap; overflow-x: auto; gap: 1px; scrollbar-width: none; }
+  .toolbar { margin: 3px 14px 2px; padding: 0 10px; height: 40px; border-radius: 14px; background: var(--tb); border-bottom: none; flex-wrap: nowrap; overflow-x: auto; gap: 1px; scrollbar-width: none; }
   .toolbar::-webkit-scrollbar { display: none; }
   .toolbar .tool:hover, .toolbar select.tool-select:hover, .toolbar .font-btn:hover, .toolbar .zoom-select:hover { background: rgba(128,134,139,.18); }
   .toolbar .sep { height: 20px; margin: 0 6px; background: rgba(128,134,139,.4); }
   .toolbar select.tool-select, .toolbar .font-btn, .toolbar .zoom-select { border: none; background: transparent; height: 30px; border-radius: 8px; padding: 0 8px; font-size: 13px; color: var(--text); cursor: pointer; flex-shrink: 0; }
   .toolbar select#fontSize { appearance: none; -webkit-appearance: none; width: 38px; height: 26px; padding: 0; text-align: center; border: 1px solid rgba(128,134,139,.55); border-radius: 6px; }
   .toolbar select#lineHeight { width: 34px; padding: 0 4px; font-size: 15px; }
-  .ruler { height: 22px; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); overflow: hidden; }
+  .ruler { height: 16px; flex-shrink: 0; background: var(--surface); border-bottom: 1px solid var(--border); overflow: hidden; }
   .ruler-in { position: relative; width: 794px; max-width: 100%; height: 100%; margin: 0 auto; background: repeating-linear-gradient(to right, var(--muted) 0 1px, transparent 1px 18.9px) bottom / 100% 5px no-repeat; }
   .ruler-in span { position: absolute; top: 3px; transform: translateX(-50%); font-size: 10px; color: var(--muted); }
   @media (max-width: 900px) { .ruler { display: none; } }
@@ -943,6 +945,10 @@
 
   @media (max-width: 700px) {
     .topbar { padding: 8px 10px; gap: 6px; flex-wrap: wrap; }
+    .top-main { flex-direction: column; align-items: stretch; gap: 2px; }
+    .menubar { order: 0; max-width: 100%; }
+    .title-row { justify-content: flex-start; }
+    .doc-title { max-width: none; }
     .menubar { -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
     .menubar::-webkit-scrollbar { display: none; }
     .menu-btn { font-size: 14px; padding: 8px 13px; gap: 7px; flex-shrink: 0; }
@@ -968,7 +974,7 @@
 
   @media (min-width: 1025px) {
     #chatClose { display: none; }
-    .chat { position: fixed; top: 170px; bottom: 44px; left: 14px; right: auto; width: 320px; height: auto; border-radius: 0; border: none; box-shadow: none; background: var(--chat-bg); }
+    .chat { position: fixed; top: 145px; bottom: 44px; left: 14px; right: auto; width: 320px; height: auto; border-radius: 0; border: none; box-shadow: none; background: var(--chat-bg); }
     body.chat-open .pages-bar { left: 348px; }
   }
 
@@ -1055,7 +1061,7 @@
   .home-fsep { width: 1px; height: 18px; background: var(--border); margin: 0 8px; flex-shrink: 0; }
   .tb-side, .tb-center { display: contents; }
   /* ---------- Fonctionnalités pro ---------- */
-  .toolbar.tb2 { margin: -2px 14px 6px; padding: 0 10px 4px; height: auto; border-radius: 14px; background: transparent; justify-content: center; gap: 1px; }
+  .toolbar.tb2 { margin: 0 14px 2px; padding: 0 10px 2px; height: auto; border-radius: 14px; background: transparent; justify-content: center; gap: 1px; }
   .toolbar.tb2 .sep { height: 18px; margin: 0 4px; }
   .page { position: relative; }
   .pro-hf { position: absolute; top: 34px; left: 90px; right: 90px; text-align: center; font-size: 12px; color: #555; border-bottom: 1px solid #e5e7eb; padding-bottom: 4px; }
