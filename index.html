@@ -952,6 +952,43 @@
   .font-btn, .send-btn, .pages-toggle,
   .fab, .fab img, .chat-avatar,
   select.tool-select, .zoom-select { border-radius: 999px; }
+
+  /* ---------- Gestion documentaire ---------- */
+  .file-search { width: 100%; border: none; background: var(--hover); border-radius: 999px; padding: 9px 14px; font: inherit; font-size: 13px; outline: none; color: var(--text); margin-bottom: 4px; }
+  .filter-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 2px; }
+  .filter-chip { border: none; background: var(--hover); color: var(--text); font: inherit; font-size: 11.5px; padding: 4px 11px; border-radius: 999px; cursor: pointer; }
+  .filter-chip:hover { background: var(--accent-soft); color: var(--accent); }
+  .filter-chip.active { background: var(--accent); color: #fff; }
+  .recent-item .r-ico { border: none; background: transparent; cursor: pointer; color: var(--muted); width: 26px; height: 26px; border-radius: 999px; display: grid; place-items: center; flex-shrink: 0; }
+  .recent-item .r-ico:hover { background: var(--hover); color: var(--accent); }
+  .recent-item .r-ico.on { color: #e8a013; }
+  .recent-item .r-ico svg { width: 14px; height: 14px; }
+  .recent-item .r-ico .ico-star { display: none; }
+  .recent-item .r-ico.on .ico-star { display: block; }
+  .recent-item .r-ico.on .ico-star-o { display: none; }
+  .meta-row { display: flex; gap: 8px; align-items: center; margin: 6px 0; }
+  .meta-row label { font-size: 11.5px; color: var(--muted); width: 70px; flex-shrink: 0; }
+  .meta-row input, .meta-row select { flex: 1; min-width: 0; border: 1px solid var(--border); background: transparent; border-radius: 999px; font: inherit; font-size: 12.5px; padding: 6px 12px; color: var(--text); outline: none; }
+  .meta-row input:focus { border-color: var(--accent); }
+  .comment-hl { background: #fff3c4; border-bottom: 2px solid #e8a013; cursor: pointer; }
+  body.focus-mode .topbar, body.focus-mode .toolbar, body.focus-mode .statusbar,
+  body.focus-mode .chat, body.focus-mode .fab, body.focus-mode .pages-bar { display: none !important; }
+  body.w-narrow .page { width: 700px; }
+  body.w-large .page { width: 1000px; }
+  .diff-del { background: #fde3e3; color: #9f1f1f; text-decoration: line-through; }
+  .diff-add { background: #e0f5e7; color: #116632; }
+  .diff-box { max-height: 50vh; overflow: auto; font-size: 13px; line-height: 1.6; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; }
+  .menu-pop button.on::after { content: '✓'; margin-left: auto; color: var(--accent); font-weight: 700; }
+  .pick-list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow: auto; min-width: 260px; }
+  .pick-list button { border: none; background: transparent; text-align: left; font: inherit; font-size: 13px; padding: 9px 12px; border-radius: 8px; cursor: pointer; color: var(--text); }
+  .pick-list button:hover { background: var(--hover); }
+  #tocPanel { position: fixed; top: 92px; left: 12px; width: 280px; max-width: calc(100vw - 24px); max-height: calc(100dvh - 110px); background: var(--surface); border-radius: var(--radius); box-shadow: var(--pop); padding: 12px; display: none; flex-direction: column; gap: 6px; z-index: 60; overflow-y: auto; }
+  #tocPanel.open { display: flex; }
+  #tocPanel h4 { margin: 0 0 4px; font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+  #tocPanel button { border: none; background: transparent; text-align: left; font: inherit; font-size: 13px; padding: 7px 10px; border-radius: 8px; cursor: pointer; color: var(--text); }
+  #tocPanel button:hover { background: var(--hover); color: var(--accent); }
+  #tocPanel button.lv2 { padding-left: 22px; font-size: 12.5px; }
+  #tocPanel button.lv3 { padding-left: 34px; font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -1198,6 +1235,7 @@
     <span id="wordCount">0 mot</span>
     <span id="charCount">0 caractère</span>
     <span id="readTime"></span>
+    <span id="goalInfo"></span>
     <div class="spacer"></div>
     <span id="docFontLabel">Inter</span>
   </div>
@@ -1227,9 +1265,35 @@
         </div>
       </section>
       <section>
-        <h4>Récents</h4>
+        <h4>Documents</h4>
+        <input class="file-search" id="docSearch" placeholder="Rechercher dans tous les documents…">
+        <div class="filter-row" id="filterRow"></div>
         <div id="recentsList"></div>
         <button class="file-btn" id="drawerOpenFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>Ouvrir un fichier (.docx, .xlsx, .pptx, .txt…)</button>
+        <button class="file-btn" id="drawerZipExport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>Sauvegarde ZIP de tous les documents</button>
+        <button class="file-btn" id="drawerZipImport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><path d="M12 16v-6"/><path d="m9 13 3 3 3-3"/></svg>Restaurer une sauvegarde ZIP</button>
+      </section>
+      <section>
+        <h4>Organiser ce document</h4>
+        <div class="meta-row"><label>Dossier</label><input id="metaFolder" list="folderList" placeholder="Ex. Travail"><datalist id="folderList"></datalist></div>
+        <div class="meta-row"><label>Étiquettes</label><input id="metaTags" placeholder="urgent, brouillon…"></div>
+        <div class="filter-row">
+          <button class="filter-chip" id="metaStar">Épingler</button>
+          <button class="filter-chip" id="metaLock">Lecture seule</button>
+          <button class="filter-chip" id="metaPass">Mot de passe</button>
+          <button class="filter-chip" id="metaGoal">Objectif de mots</button>
+        </div>
+      </section>
+      <section>
+        <h4>Outils du document</h4>
+        <button class="file-btn" id="dmDuplicate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Dupliquer le document</button>
+        <button class="file-btn" id="dmMerge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="9" y1="12" x2="15" y2="12"/></svg>Fusionner un document à la fin</button>
+        <button class="file-btn" id="dmSplit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M12 22V11"/><path d="m18 6-6 5-6-5"/></svg>Scinder au curseur</button>
+        <button class="file-btn" id="dmCover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="7" y1="9" x2="17" y2="9"/><line x1="7" y1="13" x2="13" y2="13"/></svg>Insérer une page de garde</button>
+        <button class="file-btn" id="dmStyles"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>Appliquer un jeu de styles</button>
+        <button class="file-btn" id="dmToc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>Insérer la table des matières</button>
+        <button class="file-btn" id="dmComment"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Commenter la sélection</button>
+        <button class="file-btn" id="dmTemplate"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>Enregistrer comme modèle</button>
       </section>
       <section>
         <h4>Informations</h4>
@@ -1237,7 +1301,13 @@
       </section>
       <section>
         <h4>Historique</h4>
+        <div class="meta-row"><input id="verName" placeholder="Nom de version (ex. v1 envoyée)"><button class="filter-chip" id="verSave">Enregistrer</button></div>
+        <div id="namedList"></div>
         <div id="historyList"></div>
+      </section>
+      <section>
+        <h4>Commentaires</h4>
+        <div id="commentsList"></div>
       </section>
       <section>
         <h4>Enregistrer & exporter</h4>
@@ -2329,13 +2399,11 @@
   document.getElementById('drawerPrint').addEventListener('click', () => { closeFileDrawer(); document.getElementById('btnPrint').click(); });
   document.getElementById('drawerShare').addEventListener('click', shareDoc);
   document.getElementById('drawerCloseDoc').addEventListener('click', () => {
-    if (!confirm('Supprimer ce document de cet appareil ? Cette action est définitive.')) return;
     commitSave();
-    const docs = readDocs();
-    delete docs[docId];
-    try { localStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch (e) {}
-    try { localStorage.removeItem('hydrogen.hist.' + docId); } catch (e) {}
-    try { localStorage.setItem(RECENTS_KEY, JSON.stringify((JSON.parse(localStorage.getItem(RECENTS_KEY)) || []).filter(r => r.id !== docId))); } catch (e) {}
+    const m = readMeta();
+    m[docId] = Object.assign({}, m[docId], { deleted: Date.now() });
+    saveMeta(m);
+    toast('Déplacé dans la corbeille — restaurable depuis Fichier > Corbeille.');
     docId = 'd' + Date.now().toString(36);
     localStorage.setItem(DOCID_KEY, docId);
     page.innerHTML = '';
@@ -2343,6 +2411,7 @@
     commitSave();
     updateCounts();
     refreshPagesDebounced();
+    renderRecents();
     closeFileDrawer();
   });
 
@@ -3301,6 +3370,768 @@
   });
 
   document.querySelectorAll('button[title]').forEach(b => { if (!b.getAttribute('aria-label')) b.setAttribute('aria-label', b.title); });
+
+  /* ==================== Gestion documentaire ==================== */
+  const META_KEY = 'hydrogen.meta';
+  const WT_KEY = 'hydrogen.wt';
+  const KEYS_KEY = 'hydrogen.keys';
+  const STATE_KEY = 'hydrogen.dm';
+  const NAMED_KEY = id => 'hydrogen.named.' + id;
+  const CMT_KEY = id => 'hydrogen.cmt.' + id;
+  function readMeta() { try { return JSON.parse(localStorage.getItem(META_KEY)) || {}; } catch (e) { return {}; } }
+  function saveMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
+  function docMeta(id) { const m = readMeta(); return m[id] || {}; }
+  function setMeta(id, patch) { const m = readMeta(); m[id] = Object.assign({}, m[id], patch); saveMeta(m); }
+  function readJSON(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+  function stripHtml(h) { return String(h || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+  let dmView = 'docs';
+  let dmQuery = '';
+  let dmRevBase = null;
+  let dmGoalDone = false;
+
+  function dmToastAction(msg, btnLabel, fn) {
+    const el = document.createElement('div');
+    el.className = 'toast';
+    el.style.pointerEvents = 'auto';
+    el.style.display = 'flex';
+    el.style.alignItems = 'center';
+    el.style.gap = '10px';
+    el.appendChild(document.createTextNode(msg));
+    const b = document.createElement('button');
+    b.textContent = btnLabel;
+    b.style.cssText = 'border:none;background:rgba(255,255,255,.25);color:#fff;font:inherit;font-size:12px;padding:4px 10px;border-radius:999px;cursor:pointer';
+    b.onclick = () => { fn(); el.remove(); };
+    el.appendChild(b);
+    document.getElementById('toastWrap').appendChild(el);
+    setTimeout(() => el.remove(), 9000);
+  }
+
+  function applyLock() {
+    page.contentEditable = docMeta(docId).locked ? 'false' : 'true';
+  }
+
+  function dmNewDoc(title, html) {
+    commitSave();
+    docId = 'd' + Date.now().toString(36);
+    localStorage.setItem(DOCID_KEY, docId);
+    page.innerHTML = html || '<p><br></p>';
+    docTitle.value = title || 'Document sans titre';
+    applyLock();
+    commitSave();
+    updateCounts();
+    refreshPagesDebounced();
+    closeFileDrawer();
+    page.focus();
+  }
+
+  function renderFilters() {
+    const row = document.getElementById('filterRow');
+    if (!row) return;
+    const meta = readMeta();
+    const docs = readDocs();
+    const folders = new Set(), tags = new Set();
+    Object.keys(docs).forEach(id => {
+      const m = meta[id] || {};
+      if (m.folder && !m.deleted) folders.add(m.folder);
+      (m.tags || []).forEach(t => { if (!m.deleted) tags.add(t); });
+    });
+    const chips = [['docs', 'Tous'], ['star', 'Épinglés'], ['trash', 'Corbeille']];
+    let html = chips.map(([k, l]) => '<button class="filter-chip' + (dmView === k ? ' active' : '') + '" data-v="' + k + '">' + l + '</button>').join('');
+    [...folders].slice(0, 6).forEach(f => { html += '<button class="filter-chip' + (dmView === f ? ' active' : '') + '" data-v="' + escapeHtml(f) + '">' + escapeHtml(f) + '</button>'; });
+    [...tags].slice(0, 6).forEach(t => { html += '<button class="filter-chip' + (dmView === 'tag:' + t ? ' active' : '') + '" data-v="tag:' + escapeHtml(t) + '">#' + escapeHtml(t) + '</button>'; });
+    row.innerHTML = html;
+    row.querySelectorAll('.filter-chip').forEach(c => c.addEventListener('click', () => { dmView = c.dataset.v; renderRecents(); }));
+    const dl = document.getElementById('folderList');
+    if (dl) dl.innerHTML = [...folders].map(f => '<option value="' + escapeHtml(f) + '">').join('');
+  }
+
+  renderRecents = function () {
+    const list = document.getElementById('recentsList');
+    if (!list) return;
+    const docs = readDocs();
+    const meta = readMeta();
+    const rec = readJSON(RECENTS_KEY, []);
+    let ids = rec.map(r => r.id).filter(id => docs[id]);
+    Object.keys(docs).forEach(id => { if (!ids.includes(id)) ids.push(id); });
+    if (dmView === 'trash') ids = ids.filter(id => meta[id] && meta[id].deleted);
+    else ids = ids.filter(id => !(meta[id] && meta[id].deleted));
+    if (dmView === 'star') ids = ids.filter(id => meta[id] && meta[id].star);
+    else if (dmView.indexOf('tag:') === 0) { const t = dmView.slice(4); ids = ids.filter(id => meta[id] && (meta[id].tags || []).includes(t)); }
+    else if (dmView !== 'trash' && dmView !== 'docs' && dmView !== 'star') ids = ids.filter(id => meta[id] && meta[id].folder === dmView);
+    ids.sort((a, b) => ((meta[b] && meta[b].star) ? 1 : 0) - ((meta[a] && meta[a].star) ? 1 : 0) || (docs[b].ts || 0) - (docs[a].ts || 0));
+    const q = dmQuery.trim().toLowerCase();
+    list.innerHTML = '';
+    let shown = 0;
+    for (const id of ids) {
+      if (shown >= 25) break;
+      const d = docs[id];
+      const m = meta[id] || {};
+      const plain = stripHtml(d.html);
+      if (q && (d.title || '').toLowerCase().indexOf(q) === -1 && plain.toLowerCase().indexOf(q) === -1) continue;
+      const b = document.createElement('div');
+      b.className = 'recent-item' + (id === docId ? ' active' : '');
+      const main = document.createElement('button');
+      main.className = 'r-main';
+      main.style.cssText = 'border:none;background:transparent;font:inherit;text-align:left;flex:1;min-width:0;cursor:pointer;padding:0;color:inherit';
+      const sub = [];
+      if (m.folder) sub.push(m.folder);
+      if ((m.tags || []).length) sub.push(m.tags.map(t => '#' + t).join(' '));
+      if (m.deleted) sub.push('corbeille');
+      main.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span class="r-info"><span class="r-title">' + escapeHtml(d.title || 'Document sans titre') + '</span><span class="r-meta">' + (m.deleted ? 'Supprimé ' + fmtTime(m.deleted) : 'Modifié ' + fmtTime(d.ts)) + (sub.length ? ' · ' + escapeHtml(sub.join(' · ')) : '') + '</span></span>';
+      main.addEventListener('click', () => openDoc(id));
+      const star = document.createElement('button');
+      star.className = 'r-ico' + (m.star ? ' on' : '');
+      star.title = m.star ? 'Désépingler' : 'Épingler';
+      star.innerHTML = '<svg class="ico-star" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><svg class="ico-star-o" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+      star.addEventListener('click', e => { e.stopPropagation(); setMeta(id, { star: !m.star }); renderRecents(); });
+      b.append(star, main);
+      list.appendChild(b);
+      shown++;
+    }
+    if (!shown) list.innerHTML = '<div class="answer-status">' + (dmView === 'trash' ? 'La corbeille est vide.' : (q ? 'Aucun résultat.' : 'Aucun document.')) + '</div>';
+    renderFilters();
+  };
+
+  const _openDoc = openDoc;
+  openDoc = function (id) {
+    if (id === docId) { closeFileDrawer(); return; }
+    const meta = docMeta(id);
+    if (meta.pass) {
+      askInput('Document protégé', [{ key: 'p', label: 'Mot de passe', type: 'password' }]).then(r => {
+        if (!r) return;
+        if (r.p !== meta.pass) { toast('Mot de passe incorrect.'); return; }
+        dmDoOpen(id);
+      });
+      return;
+    }
+    dmDoOpen(id);
+  };
+  function dmDoOpen(id) {
+    _openDoc(id);
+    applyLock();
+    dmLoadDocUi();
+    if (docMeta(id).locked) toast('Document en lecture seule — déverrouille dans Fichier > Organiser.');
+  }
+  function dmLoadDocUi() {
+    const m = docMeta(docId);
+    const f = document.getElementById('metaFolder');
+    const t = document.getElementById('metaTags');
+    if (f) f.value = m.folder || '';
+    if (t) t.value = (m.tags || []).join(', ');
+    dmSyncChips();
+    dmGoalUpdate();
+    renderNamed();
+    renderComments();
+  }
+
+  /* ---------- Organiser : dossier, étiquettes, épingler, verrou, mot de passe, objectif ---------- */
+  function dmSyncChips() {
+    const m = docMeta(docId);
+    const s = document.getElementById('metaStar');
+    const l = document.getElementById('metaLock');
+    if (s) { s.textContent = m.star ? 'Épinglé ✓' : 'Épingler'; s.classList.toggle('active', !!m.star); }
+    if (l) { l.textContent = m.locked ? 'Lecture seule ✓' : 'Lecture seule'; l.classList.toggle('active', !!m.locked); }
+  }
+  const metaFolder = document.getElementById('metaFolder');
+  const metaTags = document.getElementById('metaTags');
+  if (metaFolder) metaFolder.addEventListener('change', () => { setMeta(docId, { folder: metaFolder.value.trim() }); renderRecents(); toast(metaFolder.value.trim() ? 'Dossier : ' + metaFolder.value.trim() : 'Dossier retiré.'); });
+  if (metaTags) metaTags.addEventListener('change', () => { const tags = metaTags.value.split(',').map(s => s.trim()).filter(Boolean).slice(0, 8); setMeta(docId, { tags }); renderRecents(); });
+  document.getElementById('metaStar').addEventListener('click', () => { setMeta(docId, { star: !docMeta(docId).star }); dmSyncChips(); renderRecents(); });
+  document.getElementById('metaLock').addEventListener('click', () => { const locked = !docMeta(docId).locked; setMeta(docId, { locked }); applyLock(); dmSyncChips(); toast(locked ? 'Document en lecture seule.' : 'Document déverrouillé.'); });
+  document.getElementById('metaPass').addEventListener('click', () => {
+    const m = docMeta(docId);
+    if (m.pass) { setMeta(docId, { pass: '' }); toast('Mot de passe retiré.'); return; }
+    askInput('Protéger le document', [{ key: 'p', label: 'Mot de passe', type: 'password' }]).then(r => {
+      if (!r || !r.p) return;
+      setMeta(docId, { pass: r.p });
+      toast('Document protégé par mot de passe.');
+    });
+  });
+  document.getElementById('metaGoal').addEventListener('click', () => {
+    const m = docMeta(docId);
+    askInput('Objectif de mots', [{ key: 'g', label: 'Nombre de mots (0 = aucun)', type: 'number', value: String(m.goal || 0) }]).then(r => {
+      if (!r) return;
+      setMeta(docId, { goal: Math.max(0, parseInt(r.g, 10) || 0) });
+      dmGoalUpdate();
+    });
+  });
+
+  function dmGoalUpdate() {
+    const g = docMeta(docId).goal || 0;
+    const el = document.getElementById('goalInfo');
+    if (!el) return;
+    if (!g) { el.textContent = ''; return; }
+    const words = page.innerText.trim() ? page.innerText.trim().split(/\s+/).length : 0;
+    el.textContent = 'Objectif : ' + words + ' / ' + g;
+    el.style.color = words >= g ? '#12813e' : '';
+    if (words >= g && !dmGoalDone) { dmGoalDone = true; toast('Objectif atteint : ' + g + ' mots ! 🎉'); }
+    if (words < g) dmGoalDone = false;
+  }
+  setInterval(() => {
+    if (document.visibilityState !== 'visible') return;
+    const wt = readJSON(WT_KEY, {});
+    wt[docId] = (wt[docId] || 0) + 5;
+    try { localStorage.setItem(WT_KEY, JSON.stringify(wt)); } catch (e) {}
+  }, 5000);
+  function dmWriteTime() {
+    const wt = readJSON(WT_KEY, {});
+    const s = wt[docId] || 0;
+    return s < 60 ? s + ' s' : Math.floor(s / 60) + ' min';
+  }
+
+  /* ---------- Comparaison & versions nommées ---------- */
+  function dmDiffWords(aText, bText) {
+    const A = aText.split(/(\s+)/), B = bText.split(/(\s+)/);
+    let s = 0;
+    while (s < A.length && s < B.length && A[s] === B[s]) s++;
+    let e = 0;
+    while (e < A.length - s && e < B.length - s && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
+    return A.slice(0, s).map(escapeHtml).join('') +
+      '<span class="diff-del">' + escapeHtml(A.slice(s, A.length - e).join('')) + '</span> ' +
+      '<span class="diff-add">' + escapeHtml(B.slice(s, B.length - e).join('')) + '</span> ' +
+      A.slice(A.length - e).map(escapeHtml).join('');
+  }
+  function dmShowDiff(oldHtml, newHtml, title) {
+    const back = document.createElement('div');
+    back.className = 'modal-backdrop open';
+    const box = document.createElement('div');
+    box.className = 'modal';
+    box.innerHTML = '<h3>' + escapeHtml(title) + '</h3><div class="diff-box">' + dmDiffWords(stripHtml(oldHtml), stripHtml(newHtml)) + '</div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn primary" data-a="ok">Fermer</button></div>';
+    back.appendChild(box);
+    document.body.appendChild(back);
+    box.querySelector('[data-a="ok"]').onclick = () => back.remove();
+    back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+  }
+  function renderNamed() {
+    const list = document.getElementById('namedList');
+    if (!list) return;
+    const named = readJSON(NAMED_KEY(docId), []);
+    list.innerHTML = '';
+    if (!named.length) { list.innerHTML = '<div class="answer-status">Aucune version nommée.</div>'; return; }
+    named.forEach((v, i) => {
+      const row = document.createElement('div');
+      row.className = 'recent-item';
+      const info = document.createElement('div');
+      info.className = 'r-info';
+      info.innerHTML = '<span class="r-title">' + escapeHtml(v.name) + '</span><span class="r-meta">' + fmtTime(v.ts) + ' · ' + stripHtml(v.html).split(' ').filter(Boolean).length + ' mots</span>';
+      const res = document.createElement('button');
+      res.className = 'chip-btn';
+      res.textContent = 'Restaurer';
+      res.addEventListener('click', () => { commitSave(); page.innerHTML = v.html; scheduleSave(); updateCounts(); refreshPagesDebounced(); toast('Version « ' + v.name + ' » restaurée.'); });
+      const cmp = document.createElement('button');
+      cmp.className = 'chip-btn';
+      cmp.textContent = 'Comparer';
+      cmp.addEventListener('click', () => dmShowDiff(v.html, page.innerHTML, 'Comparaison avec « ' + v.name + ' »'));
+      const del = document.createElement('button');
+      del.className = 'chip-btn';
+      del.textContent = '×';
+      del.addEventListener('click', () => { const arr = readJSON(NAMED_KEY(docId), []); arr.splice(i, 1); try { localStorage.setItem(NAMED_KEY(docId), JSON.stringify(arr)); } catch (e) {} renderNamed(); });
+      row.append(info, res, cmp, del);
+      list.appendChild(row);
+    });
+  }
+  document.getElementById('verSave').addEventListener('click', () => {
+    const name = document.getElementById('verName').value.trim();
+    if (!name) { toast('Donne un nom à la version (ex. v1 envoyée).'); return; }
+    const arr = readJSON(NAMED_KEY(docId), []);
+    arr.unshift({ name, ts: Date.now(), html: page.innerHTML });
+    try { localStorage.setItem(NAMED_KEY(docId), JSON.stringify(arr.slice(0, 10))); } catch (e) { toast('Stockage plein.'); return; }
+    document.getElementById('verName').value = '';
+    renderNamed();
+    toast('Version « ' + name + ' » enregistrée.');
+  });
+
+  /* ---------- Commentaires ---------- */
+  function renderComments() {
+    const list = document.getElementById('commentsList');
+    if (!list) return;
+    const arr = readJSON(CMT_KEY(docId), []);
+    list.innerHTML = '';
+    if (!arr.length) { list.innerHTML = '<div class="answer-status">Aucun commentaire. Sélectionne du texte puis Fichier > Commenter la sélection.</div>'; return; }
+    arr.forEach((c, i) => {
+      const row = document.createElement('div');
+      row.className = 'recent-item';
+      row.innerHTML = '<span class="r-info"><span class="r-title">' + escapeHtml(c.text) + '</span><span class="r-meta">« ' + escapeHtml(c.quote.slice(0, 60)) + (c.quote.length > 60 ? '…' : '') + ' »</span></span>';
+      row.addEventListener('click', () => {
+        const el = page.querySelector('[data-cid="' + c.id + '"]');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        else toast('Passage introuvable (peut-être supprimé).');
+      });
+      const del = document.createElement('button');
+      del.className = 'chip-btn';
+      del.textContent = '×';
+      del.addEventListener('click', e => {
+        e.stopPropagation();
+        const a2 = readJSON(CMT_KEY(docId), []);
+        a2.splice(i, 1);
+        try { localStorage.setItem(CMT_KEY(docId), JSON.stringify(a2)); } catch (err) {}
+        const el = page.querySelector('[data-cid="' + c.id + '"]');
+        if (el) { while (el.firstChild) el.parentNode.insertBefore(el.firstChild, el); el.remove(); scheduleSave(); }
+        renderComments();
+      });
+      row.appendChild(del);
+      list.appendChild(row);
+    });
+  }
+  page.addEventListener('click', e => {
+    const t = e.target.closest ? e.target.closest('.comment-hl') : null;
+    if (!t) return;
+    const cid = t.dataset.cid;
+    const c = readJSON(CMT_KEY(docId), []).find(x => x.id === cid);
+    if (c) toast('💬 ' + c.text, 4000);
+  });
+
+  /* ---------- Modales utilitaires ---------- */
+  function dmPick(title, options) {
+    return new Promise(resolve => {
+      const back = document.createElement('div');
+      back.className = 'modal-backdrop open';
+      const box = document.createElement('div');
+      box.className = 'modal';
+      box.innerHTML = '<h3>' + escapeHtml(title) + '</h3>';
+      const wrap = document.createElement('div');
+      wrap.className = 'pick-list';
+      options.forEach(o => {
+        const b = document.createElement('button');
+        b.textContent = o.label;
+        b.addEventListener('click', () => { back.remove(); resolve(o.value); });
+        wrap.appendChild(b);
+      });
+      box.appendChild(wrap);
+      const foot = document.createElement('div');
+      foot.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px';
+      const cb = document.createElement('button');
+      cb.className = 'btn';
+      cb.textContent = 'Annuler';
+      cb.addEventListener('click', () => { back.remove(); resolve(null); });
+      foot.appendChild(cb);
+      box.appendChild(foot);
+      back.appendChild(box);
+      document.body.appendChild(back);
+      back.addEventListener('mousedown', e => { if (e.target === back) { back.remove(); resolve(null); } });
+    });
+  }
+
+  /* ---------- Outils : dupliquer, fusionner, scinder, page de garde, styles, TDM, modèle ---------- */
+  document.getElementById('dmDuplicate').addEventListener('click', () => {
+    commitSave();
+    dmNewDoc(docTitle.value + ' (copie)', page.innerHTML);
+    toast('Document dupliqué.');
+  });
+  document.getElementById('dmMerge').addEventListener('click', () => {
+    commitSave();
+    const docs = readDocs();
+    const opts = Object.keys(docs).filter(id => id !== docId).map(id => ({ label: (docs[id].title || 'Sans titre'), value: id }));
+    if (!opts.length) { toast('Aucun autre document à fusionner.'); return; }
+    dmPick('Fusionner quel document à la fin ?', opts).then(id => {
+      if (!id) return;
+      page.insertAdjacentHTML('beforeend', '<hr>' + docs[id].html);
+      scheduleSave();
+      updateCounts();
+      refreshPagesDebounced();
+      toast('Document fusionné à la fin.');
+    });
+  });
+  document.getElementById('dmSplit').addEventListener('click', () => {
+    commitSave();
+    restoreRange();
+    const sel = window.getSelection();
+    if (!sel.rangeCount) { toast('Place le curseur où couper le document.'); return; }
+    let node = sel.getRangeAt(0).startContainer;
+    if (node.nodeType === 3) node = node.parentElement;
+    while (node && node !== page && !/^(P|DIV|H1|H2|H3|H4|LI|BLOCKQUOTE)$/.test(node.tagName)) node = node.parentElement;
+    if (!node || node === page) { toast('Place le curseur dans un paragraphe.'); return; }
+    const r = document.createRange();
+    r.setStartBefore(node);
+    r.setEndAfter(page.lastChild || page);
+    const frag = r.extractContents();
+    const tmp = document.createElement('div');
+    tmp.appendChild(frag);
+    const html = tmp.innerHTML;
+    const title = docTitle.value;
+    scheduleSave();
+    updateCounts();
+    refreshPagesDebounced();
+    dmNewDoc(title + ' (suite)', html || '<p><br></p>');
+    toast('Document scindé : la suite est dans « ' + title + ' (suite) ».');
+  });
+  document.getElementById('dmCover').addEventListener('click', () => {
+    commitSave();
+    const today = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const t = document.createElement('div');
+    t.innerHTML = '<div style="text-align:center;padding:200px 0 0"><h1 style="font-size:34px;margin:0 0 18px">' + escapeHtml(docTitle.value) + '</h1><p style="font-size:16px;color:#525866;margin:0 0 6px">Auteur</p><p style="font-size:14px;color:#8a8f98">' + today + '</p></div><div style="page-break-after:always;height:0"></div>';
+    while (t.firstChild) page.insertBefore(t.firstChild, page.firstChild);
+    scheduleSave();
+    toast('Page de garde ajoutée — remplace « Auteur » par ton nom.');
+  });
+  const STYLE_SETS = {
+    'Simple (Inter)': { f: "'Inter', sans-serif", s: '12pt', lh: '1.5' },
+    'Rapport (Georgia)': { f: 'Georgia, serif', s: '12pt', lh: '1.6' },
+    'Article (Merriweather)': { f: "'Merriweather', serif", s: '11pt', lh: '1.7' },
+    'Mémoire (Times)': { f: "'Times New Roman', serif", s: '12pt', lh: '1.8' },
+    'Moderne (Poppins)': { f: "'Poppins', sans-serif", s: '11.5pt', lh: '1.55' }
+  };
+  document.getElementById('dmStyles').addEventListener('click', () => {
+    dmPick('Appliquer un jeu de styles', Object.keys(STYLE_SETS).map(k => ({ label: k, value: k }))).then(k => {
+      if (!k) return;
+      const s = STYLE_SETS[k];
+      applySavedFont(s.f, s.s);
+      page.style.lineHeight = s.lh;
+      scheduleSave();
+      toast('Jeu de styles « ' + k + ' » appliqué.');
+    });
+  });
+  function dmTocHtml() {
+    const heads = [...page.querySelectorAll('h1,h2,h3')];
+    if (!heads.length) return '';
+    return '<h2>Sommaire</h2><ul>' + heads.map(h => '<li style="margin-left:' + ((+h.tagName[1]) - 1) * 18 + 'px">' + escapeHtml(h.textContent) + '</li>').join('') + '</ul><hr>';
+  }
+  document.getElementById('dmToc').addEventListener('click', () => {
+    if (!dmTocHtml()) { toast('Ajoute d\'abord des titres (Titre 1/2/3) pour générer la table.'); return; }
+    restoreRange();
+    document.execCommand('insertHTML', false, dmTocHtml());
+    scheduleSave();
+    toast('Table des matières insérée.');
+  });
+  const tocPanel = document.createElement('div');
+  tocPanel.id = 'tocPanel';
+  document.body.appendChild(tocPanel);
+  function dmTocPanel() {
+    const heads = [...page.querySelectorAll('h1,h2,h3')];
+    tocPanel.innerHTML = '<h4>Sommaire du document</h4>';
+    if (!heads.length) { tocPanel.innerHTML += '<div class="answer-status">Aucun titre. Utilise Titre 1/2/3.</div>'; }
+    heads.forEach(h => {
+      const b = document.createElement('button');
+      b.className = 'lv' + h.tagName[1];
+      b.textContent = h.textContent || '(vide)';
+      b.addEventListener('click', () => { h.scrollIntoView({ behavior: 'smooth', block: 'start' }); tocPanel.classList.remove('open'); });
+      tocPanel.appendChild(b);
+    });
+    tocPanel.classList.toggle('open');
+  }
+  document.getElementById('dmComment').addEventListener('click', () => {
+    restoreRange();
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) { toast('Sélectionne d\'abord le passage à commenter.'); return; }
+    const range = sel.getRangeAt(0);
+    const quote = sel.toString().trim();
+    askInput('Commentaire', [{ key: 't', label: 'Ton commentaire' }]).then(r => {
+      if (!r || !r.t.trim()) return;
+      const cid = 'c' + Date.now().toString(36);
+      const arr = readJSON(CMT_KEY(docId), []);
+      arr.unshift({ id: cid, quote: quote.slice(0, 120), text: r.t.trim(), ts: Date.now() });
+      try { localStorage.setItem(CMT_KEY(docId), JSON.stringify(arr.slice(0, 30))); } catch (e) {}
+      try {
+        const wrap = document.createElement('span');
+        wrap.className = 'comment-hl';
+        wrap.dataset.cid = cid;
+        range.surroundContents(wrap);
+      } catch (e) {}
+      scheduleSave();
+      renderComments();
+      toast('Commentaire ajouté.');
+    });
+  });
+  document.getElementById('dmTemplate').addEventListener('click', () => {
+    commitSave();
+    const tpls = readJSON('hydrogen.userTpl', []);
+    tpls.unshift({ name: docTitle.value || 'Modèle', html: page.innerHTML, ts: Date.now() });
+    try { localStorage.setItem('hydrogen.userTpl', JSON.stringify(tpls.slice(0, 12))); } catch (e) { toast('Stockage plein.'); return; }
+    renderUserTpls();
+    toast('Modèle enregistré — disponible dans Fichier > Nouveau.');
+  });
+  function renderUserTpls() {
+    const grid = document.getElementById('userTplGrid');
+    if (!grid) return;
+    const tpls = readJSON('hydrogen.userTpl', []);
+    grid.innerHTML = '';
+    tpls.forEach((t, i) => {
+      const b = document.createElement('button');
+      b.className = 'tpl-card';
+      b.innerHTML = '<span class="tpl-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg></span><span class="tpl-name">' + escapeHtml(t.name) + '</span>';
+      b.addEventListener('click', () => dmNewDoc(t.name, t.html));
+      const del = document.createElement('button');
+      del.className = 'chip-btn';
+      del.textContent = '×';
+      del.title = 'Supprimer ce modèle';
+      del.addEventListener('click', e => {
+        e.stopPropagation();
+        const a2 = readJSON('hydrogen.userTpl', []);
+        a2.splice(i, 1);
+        try { localStorage.setItem('hydrogen.userTpl', JSON.stringify(a2)); } catch (err) {}
+        renderUserTpls();
+      });
+      b.appendChild(del);
+      grid.appendChild(b);
+    });
+  }
+
+  /* ---------- Sauvegarde ZIP ---------- */
+  const zipInput = document.createElement('input');
+  zipInput.type = 'file';
+  zipInput.accept = '.zip';
+  zipInput.style.display = 'none';
+  document.body.appendChild(zipInput);
+  function dmStandalone(title, html) {
+    return '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>' + escapeHtml(title) + '</title><style>body{font-family:Georgia,serif;max-width:794px;margin:40px auto;padding:0 20px;color:#1c1e21;line-height:1.6}table{border-collapse:collapse;width:100%}td,th{border:1px solid #ccc;padding:6px 10px}img{max-width:100%}blockquote{border-left:3px solid #2f6fed;padding-left:14px;color:#525866}</style></head><body>' + html + '</body></html>';
+  }
+  document.getElementById('drawerZipExport').addEventListener('click', () => {
+    closeFileDrawer();
+    commitSave();
+    if (typeof JSZip === 'undefined') { toast('Module ZIP non chargé.'); return; }
+    const docs = readDocs();
+    const zip = new JSZip();
+    Object.keys(docs).forEach((id, i) => {
+      const d = docs[id];
+      const name = String(i + 1).padStart(2, '0') + '-' + ((d.title || 'document').replace(/[\\/:*?"<>|]/g, '') || 'document').slice(0, 40) + '.html';
+      zip.file(name, dmStandalone(d.title || 'Document', d.html || ''));
+    });
+    zip.generateAsync({ type: 'blob' }).then(b => {
+      download(b, 'hydrogen-sauvegarde.zip');
+      toast('Sauvegarde de ' + Object.keys(docs).length + ' document(s) téléchargée.');
+    });
+  });
+  document.getElementById('drawerZipImport').addEventListener('click', () => {
+    closeFileDrawer();
+    zipInput.click();
+  });
+  zipInput.addEventListener('change', async () => {
+    const f = zipInput.files[0];
+    zipInput.value = '';
+    if (!f) return;
+    if (typeof JSZip === 'undefined') { toast('Module ZIP non chargé.'); return; }
+    try {
+      const zip = await JSZip.loadAsync(f);
+      const entries = Object.keys(zip.files).filter(n => n.toLowerCase().endsWith('.html'));
+      if (!entries.length) { toast('Aucun document HTML dans ce fichier ZIP.'); return; }
+      let n = 0;
+      for (const name of entries) {
+        const text = await zip.files[name].async('string');
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        const title = (doc.title || name.replace(/\.html$/i, ''));
+        const html = doc.body ? doc.body.innerHTML : '';
+        const docs = readDocs();
+        const id = 'd' + Date.now().toString(36) + n;
+        docs[id] = { html, title, font: '', size: '', ts: Date.now() };
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch (e) { break; }
+        n++;
+      }
+      toast(n + ' document(s) restauré(s).');
+      renderRecents();
+    } catch (e) {
+      toast('Fichier ZIP illisible.');
+    }
+  });
+
+  /* ---------- Partage avec expiration ---------- */
+  const _shareDoc = shareDoc;
+  shareDoc = function () {
+    closeFileDrawer();
+    askInput('Partager le document', [{ key: 'days', label: 'Durée de validité (jours)', type: 'number', value: '7' }]).then(r => {
+      if (!r) return;
+      const days = Math.max(1, parseInt(r.days, 10) || 7);
+      const until = Date.now() + days * 86400000;
+      const html = dmStandalone(docTitle.value, page.innerHTML).replace('</body>', '<script>if(Date.now()>' + until + '){document.body.innerHTML="<div style=\"font-family:sans-serif;padding:60px;text-align:center\"><h2>Lien expiré</h2><p>Ce partage n est plus valide.</p></div>"}<\/script></body>');
+      download(new Blob([html], { type: 'text/html' }), baseName() + '-partage-' + days + 'j.html');
+      toast('Fichier de partage créé (' + days + ' j) — il ne s ouvrira plus après expiration.');
+    });
+  };
+
+  /* ---------- Suivi, focus, orthographe, largeur, thème auto ---------- */
+  function dmRev() {
+    if (dmRevBase === null) {
+      dmRevBase = page.innerHTML;
+      toast('Suivi activé — les changements seront montrés à la désactivation.');
+    } else {
+      const base = dmRevBase;
+      dmRevBase = null;
+      if (stripHtml(base) !== stripHtml(page.innerHTML)) dmShowDiff(base, page.innerHTML, 'Changements depuis l activation du suivi');
+      else toast('Aucun changement constaté.');
+    }
+  }
+  function dmFocus() {
+    document.body.classList.toggle('focus-mode');
+    if (document.body.classList.contains('focus-mode')) toast('Mode focus — Échap pour sortir.');
+  }
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && document.body.classList.contains('focus-mode')) document.body.classList.remove('focus-mode');
+    if (e.key === 'Escape') tocPanel.classList.remove('open');
+  });
+  let dmState = readJSON(STATE_KEY, { spell: true, width: '', autoTheme: false });
+  function dmApplyState() {
+    page.spellcheck = !!dmState.spell;
+    document.body.classList.toggle('w-narrow', dmState.width === 'narrow');
+    document.body.classList.toggle('w-large', dmState.width === 'large');
+    try { localStorage.setItem(STATE_KEY, JSON.stringify(dmState)); } catch (e) {}
+  }
+  function dmAutoTheme() {
+    if (!dmState.autoTheme) return;
+    const h = new Date().getHours();
+    document.documentElement.dataset.theme = (h >= 20 || h < 7) ? 'dark' : 'light';
+    try { localStorage.setItem('hydrogen.theme', document.documentElement.dataset.theme); } catch (e) {}
+  }
+
+  /* ---------- Synonymes ---------- */
+  const SYNONYMS = {
+    important: ['essentiel', 'majeur', 'crucial', 'capital'], rapide: ['vif', 'prompt', 'expéditif'], lent: ['languissant', 'traînant'], beau: ['élégant', 'superbe', 'raffiné'], bon: ['excellent', 'qualitatif', 'adéquat'], mauvais: ['médiocre', 'défaillant'], grand: ['immense', 'vaste', 'conséquent'], petit: ['modeste', 'réduit', 'menu'], facile: ['simple', 'aisé', 'abordable'], difficile: ['complexe', 'ardu', 'épineux'], content: ['ravi', 'satisfait', 'comblé'], triste: ['attristé', 'abattu', 'chagrin'], fort: ['puissant', 'robuste', 'vaillant'], faible: ['fragile', 'frêle', 'délivré'], commencer: ['débuter', 'initier', 'entamer'], finir: ['achever', 'conclure', 'finaliser'], dire: ['énoncer', 'exprimer', 'formuler'], voir: ['observer', 'apercevoir', 'constater'], penser: ['estimer', 'considérer', 'juger'], vouloir: ['souhaiter', 'désirer', 'ambitionner'], pouvoir: ['réussir', 'parvenir'], travail: ['tâche', 'ouvrage', 'mission'], projet: ['initiative', 'entreprise', 'dessein'], problème: ['difficulté', 'obstacle', 'enjeu'], solution: ['réponse', 'remède', 'issue'], but: ['objectif', 'finalité', 'dessein'], moyen: ['procédé', 'méthode', 'levier'], aide: ['assistance', 'soutien', 'appui'], changement: ['modification', 'évolution', 'mutation'], idée: ['notion', 'concept', 'pensée'], exemple: ['cas', 'illustration', 'échantillon'], partie: ['section', 'portion', 'volet'], résultat: ['conclusion', 'bénéfice', 'aboutissement'], augmenter: ['accroître', 'hausser', 'doper'], diminuer: ['réduire', 'baisser', 'amputer'], montrer: ['démontrer', 'révéler', 'exhiber'], expliquer: ['exposer', 'clarifier', 'détailler'], créer: ['élaborer', 'concevoir', 'générer'], utiliser: ['employer', 'exploiter', 'mobiliser'], choisir: ['sélectionner', 'opter', 'retenir'], intéressant: ['captivant', 'enrichissant', 'stimulant'], nécessaire: ['indispensable', 'requis', 'incontournable'], possible: ['envisageable', 'réalisable', 'faisable'], nouveau: ['inédit', 'neuf', 'récent'], ancien: ['vétuste', 'antérieur', 'désuet'], vrai: ['exact', 'authentique', 'avéré'], faux: ['erroné', 'inexact', 'caduc']
+  };
+  function dmSyn() {
+    restoreRange();
+    const sel = window.getSelection();
+    const word = (sel.toString() || '').trim().toLowerCase().replace(/[^a-zà-ÿ'-]/gi, '');
+    if (!word) { toast('Sélectionne un mot pour voir ses synonymes.'); return; }
+    const syn = SYNONYMS[word];
+    if (!syn) { toast('Pas de synonyme local pour « ' + word + ' » — essaie un mot courant.'); return; }
+    dmPick('Synonymes de « ' + word + ' »', syn.map(s => ({ label: s, value: s }))).then(rep => {
+      if (!rep) return;
+      restoreRange();
+      document.execCommand('insertText', false, rep);
+      scheduleSave();
+    });
+  }
+
+  /* ---------- Raccourcis clavier personnalisables ---------- */
+  let dmKeys = Object.assign({ bold: 'ctrl+b', italic: 'ctrl+i', underline: 'ctrl+u', find: 'ctrl+f', focus: 'ctrl+alt+f' }, readJSON(KEYS_KEY, {}));
+  const DM_KEY_ACTIONS = {
+    bold: () => { document.execCommand('bold'); refreshToolbar(); },
+    italic: () => { document.execCommand('italic'); refreshToolbar(); },
+    underline: () => { document.execCommand('underline'); refreshToolbar(); },
+    find: () => openFind(),
+    focus: dmFocus
+  };
+  document.addEventListener('keydown', e => {
+    const combo = (e.ctrlKey || e.metaKey ? 'ctrl+' : '') + (e.altKey ? 'alt+' : '') + (e.key || '').toLowerCase();
+    for (const act in dmKeys) {
+      if (dmKeys[act] === combo && DM_KEY_ACTIONS[act] && combo !== 'ctrl+b' && combo !== 'ctrl+i' && combo !== 'ctrl+u' && combo !== 'ctrl+f') {
+        e.preventDefault();
+        DM_KEY_ACTIONS[act]();
+        return;
+      }
+    }
+  }, true);
+  function dmKeysModal() {
+    const back = document.createElement('div');
+    back.className = 'modal-backdrop open';
+    const box = document.createElement('div');
+    box.className = 'modal';
+    box.innerHTML = '<h3>Raccourcis clavier</h3><div class="pick-list" id="keysList"></div><div style="display:flex;justify-content:flex-end;margin-top:10px"><button class="btn primary" data-a="ok">Fermer</button></div>';
+    back.appendChild(box);
+    document.body.appendChild(back);
+    const list = box.querySelector('#keysList');
+    Object.keys(DM_KEY_ACTIONS).forEach(act => {
+      const b = document.createElement('button');
+      b.innerHTML = '<span style="flex:1">' + act + '</span><b>' + escapeHtml(dmKeys[act]) + '</b> <span style="color:var(--muted);font-size:11px">(cliquer pour changer)</span>';
+      b.addEventListener('click', () => {
+        b.innerHTML = '<span style="flex:1">' + act + '</span><i>appuie sur la combinaison…</i>';
+        const cap = ev => {
+          ev.preventDefault(); ev.stopPropagation();
+          document.removeEventListener('keydown', cap, true);
+          if (['Control', 'Alt', 'Shift', 'Meta'].includes(ev.key)) return;
+          dmKeys[act] = (ev.ctrlKey || ev.metaKey ? 'ctrl+' : '') + (ev.altKey ? 'alt+' : '') + (ev.key || '').toLowerCase();
+          try { localStorage.setItem(KEYS_KEY, JSON.stringify(dmKeys)); } catch (e2) {}
+          dmKeysModal(); back.remove();
+        };
+        document.addEventListener('keydown', cap, true);
+      });
+      list.appendChild(b);
+    });
+    box.querySelector('[data-a="ok"]').onclick = () => back.remove();
+    back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+  }
+
+  /* ---------- Informations enrichies ---------- */
+  const _renderInfo = renderInfo;
+  renderInfo = function () {
+    _renderInfo();
+    const grid = document.getElementById('infoGrid');
+    if (!grid) return;
+    const paras = page.querySelectorAll('p,li,h1,h2,h3,blockquote').length;
+    const pages = Math.max(1, Math.ceil(page.scrollHeight / 1123));
+    const add = (k, v) => {
+      const d = document.createElement('div');
+      d.innerHTML = '<b style="display:block;font-size:12px">' + k + '</b><span style="color:var(--muted);font-size:12px">' + v + '</span>';
+      grid.appendChild(d);
+    };
+    add('Paragraphes', paras);
+    add('Pages (≈)', pages);
+    add('Temps d\'écriture', dmWriteTime());
+    const m = docMeta(docId);
+    if (m.folder) add('Dossier', escapeHtml(m.folder));
+    if ((m.tags || []).length) add('Étiquettes', escapeHtml(m.tags.join(', ')));
+  };
+
+  /* ---------- Reprise ---------- */
+  const _commitSave = commitSave;
+  commitSave = function () {
+    _commitSave();
+    try { localStorage.setItem('hydrogen.resume.' + docId, JSON.stringify({ y: canvas.scrollTop, ts: Date.now() })); } catch (e) {}
+  };
+
+  /* ---------- Branchement des menus ---------- */
+  const _runMenu = runMenu;
+  runMenu = function (a) {
+    if (typeof a === 'string' && a.indexOf('dm:') === 0) {
+      const k = a.slice(3);
+      if (k === 'rev') dmRev();
+      else if (k === 'focus') dmFocus();
+      else if (k === 'spell') { dmState.spell = !dmState.spell; dmApplyState(); toast('Correcteur orthographique ' + (dmState.spell ? 'activé' : 'désactivé') + '.'); }
+      else if (k === 'width') dmPick('Largeur de la feuille', [{ label: 'Étroite (700 px)', value: 'narrow' }, { label: 'A4 (794 px)', value: '' }, { label: 'Large (1000 px)', value: 'large' }]).then(v => { if (v === null) return; dmState.width = v; dmApplyState(); });
+      else if (k === 'autotheme') { dmState.autoTheme = !dmState.autoTheme; dmApplyState(); dmAutoTheme(); toast('Thème automatique ' + (dmState.autoTheme ? 'activé (clair le jour, sombre la nuit).' : 'désactivé.')); }
+      else if (k === 'tocp') dmTocPanel();
+      else if (k === 'cover') document.getElementById('dmCover').click();
+      else if (k === 'toc') document.getElementById('dmToc').click();
+      else if (k === 'styles') document.getElementById('dmStyles').click();
+      else if (k === 'goal') document.getElementById('metaGoal').click();
+      else if (k === 'keys') dmKeysModal();
+      else if (k === 'syn') dmSyn();
+      else if (k === 'cmt') document.getElementById('dmComment').click();
+      return;
+    }
+    _runMenu(a);
+  };
+  MENUS.edit.push('-', ['Suivi des modifications', 'dm:rev'], ['Commenter la sélection', 'dm:cmt'], ['Synonymes du mot', 'dm:syn']);
+  MENUS.view.push('-', ['Sommaire du document', 'dm:tocp'], ['Mode focus', 'dm:focus'], ['Largeur de feuille', 'dm:width'], ['Thème automatique', 'dm:autotheme']);
+  MENUS.insert.push('-', ['Page de garde', 'dm:cover'], ['Table des matières', 'dm:toc']);
+  MENUS.format.push('-', ['Correcteur orthographique', 'dm:spell']);
+  MENUS.tools.push('-', ['Objectif de mots', 'dm:goal'], ['Jeux de styles', 'dm:styles'], ['Raccourcis clavier', 'dm:keys']);
+  const _openMenu = openMenu;
+  openMenu = function (b) {
+    _openMenu(b);
+    menuPop.querySelectorAll('button').forEach(btn => {
+      if (btn.textContent.indexOf('Commenter') !== -1) {
+        btn.addEventListener('click', () => { closeMenu(); setTimeout(() => document.getElementById('dmComment').click(), 50); });
+      }
+    });
+  };
+
+  /* ---------- Recherche globale ---------- */
+  const docSearch = document.getElementById('docSearch');
+  if (docSearch) docSearch.addEventListener('input', () => { dmQuery = docSearch.value; renderRecents(); });
+
+  /* ---------- Initialisation ---------- */
+  const tplSection = document.querySelector('.tpl-grid');
+  if (tplSection) {
+    const ug = document.createElement('div');
+    ug.className = 'tpl-grid';
+    ug.id = 'userTplGrid';
+    tplSection.parentElement.appendChild(ug);
+  }
+  renderUserTpls();
+  dmApplyState();
+  dmAutoTheme();
+  setInterval(dmAutoTheme, 3600000);
+  applyLock();
+  dmGoalUpdate();
+  page.addEventListener('input', dmGoalUpdate);
+  renderFilters();
+  setTimeout(() => {
+    if (!stripHtml(page.innerHTML)) return;
+    const r = readJSON('hydrogen.resume.' + docId, null);
+    if (r && Date.now() - r.ts > 4 * 3600000) {
+      dmToastAction('Content de te revoir ! Reprendre où tu t es arrêté ?', 'Reprendre', () => { canvas.scrollTop = r.y || 0; });
+    }
+  }, 1200);
 </script>
 </body>
 </html>
