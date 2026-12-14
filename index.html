@@ -219,6 +219,44 @@
   .check-row { display: flex; align-items: center; gap: 8px; }
   .check-row input { width: auto; padding: 0; accent-color: var(--accent); }
   .check-row label { font-size: 12.5px; color: var(--text); font-weight: 600; margin: 0; display: inline; }
+
+  /* ---------- Tables du document ---------- */
+  .page table { border-collapse: collapse; width: 100%; margin: 0.5em 0; }
+  .page td, .page th { border: 1px solid #d9dce1; padding: 6px 10px; min-width: 32px; }
+
+  /* ---------- Rechercher / Remplacer ---------- */
+  .find-panel {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 46;
+    width: 310px;
+    max-width: calc(100vw - 24px);
+  }
+  .find-panel.open { display: flex; }
+  .find-head { display: flex; align-items: center; font-size: 12.5px; font-weight: 700; color: var(--muted); padding-left: 2px; }
+  .find-row { display: flex; gap: 6px; }
+  .find-row input {
+    flex: 1;
+    font: inherit;
+    font-size: 12.5px;
+    border: none;
+    background: var(--hover);
+    border-radius: 999px;
+    padding: 7px 12px;
+    outline: none;
+    color: var(--text);
+  }
+  .find-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .find-actions .btn { padding: 5px 12px; font-size: 12px; background: var(--hover); }
+  .find-actions .btn.primary { background: var(--accent); color: #fff; }
+  .zoom-select { font: inherit; font-size: 12px; border: none; background: transparent; color: var(--muted); outline: none; cursor: pointer; }
   .chat-empty { color: var(--muted); font-size: 12.5px; text-align: center; margin-top: 30px; padding: 0 12px; line-height: 1.6; }
   .modal-backdrop { position: fixed; inset: 0; background: rgba(20,22,26,.4); display: none; align-items: center; justify-content: center; z-index: 50; }
   .modal-backdrop.open { display: flex; }
@@ -335,6 +373,8 @@
   }
   select.tool-select:hover { background: var(--hover); }
   select#fontSize { width: 64px; }
+  select#fontName { width: 130px; }
+  select#lineHeight { width: 52px; }
 
   .color-btn { position: relative; }
   .color-dot {
@@ -458,6 +498,12 @@
     <input class="doc-title" id="docTitle" value="Document sans titre" spellcheck="false">
     <span class="save-state" id="saveState">Enregistré</span>
     <div class="spacer"></div>
+    <button class="btn icon-only" id="btnNew" title="Nouveau document">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+    </button>
+    <button class="btn icon-only" id="btnOpen" title="Ouvrir un fichier (.txt, .html, .md)">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+    </button>
     <button class="btn icon-only" id="btnPrint" title="Imprimer">
       <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V3h12v6"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
     </button>
@@ -482,6 +528,18 @@
       <option value="h1">Titre 1</option>
       <option value="h2">Titre 2</option>
       <option value="h3">Titre 3</option>
+      <option value="blockquote">Citation</option>
+    </select>
+
+    <select class="tool-select" id="fontName" title="Police">
+      <option value="" selected>Police</option>
+      <option value="Plus Jakarta Sans">Plus Jakarta Sans</option>
+      <option value="Inter">Inter</option>
+      <option value="Arial">Arial</option>
+      <option value="Georgia">Georgia</option>
+      <option value="Times New Roman">Times New Roman</option>
+      <option value="Courier New">Courier New</option>
+      <option value="Verdana">Verdana</option>
     </select>
 
     <select class="tool-select" id="fontSize" title="Taille de police">
@@ -491,6 +549,14 @@
       <option value="5">18</option>
       <option value="6">24</option>
       <option value="7">36</option>
+    </select>
+
+    <select class="tool-select" id="lineHeight" title="Interligne">
+      <option value="" selected>Interligne</option>
+      <option value="1">1</option>
+      <option value="1.3">1,3</option>
+      <option value="1.5">1,5</option>
+      <option value="2">2</option>
     </select>
 
     <div class="sep"></div>
@@ -547,6 +613,39 @@
 
     <div class="sep"></div>
 
+    <button class="tool" data-cmd="subscript" title="Indice">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5l7 10"/><path d="M11 5L4 15"/><text x="14" y="20" font-size="10" fill="currentColor" stroke="none" font-family="inherit">2</text></svg>
+    </button>
+    <button class="tool" data-cmd="superscript" title="Exposant">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9l7 10"/><path d="M11 9l-7 10"/><text x="14" y="9" font-size="10" fill="currentColor" stroke="none" font-family="inherit">2</text></svg>
+    </button>
+    <button class="tool" data-cmd="outdent" title="Diminuer le retrait">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><path d="M6 9L3 12l3 3"/></svg>
+    </button>
+    <button class="tool" data-cmd="indent" title="Augmenter le retrait">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><path d="M3 9l3 3-3 3"/></svg>
+    </button>
+
+    <div class="sep"></div>
+
+    <button class="tool" id="btnLink" title="Insérer un lien (Ctrl+K)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+    </button>
+    <button class="tool" id="btnUnlink" title="Supprimer le lien">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/><line x1="3" y1="3" x2="21" y2="21"/></svg>
+    </button>
+    <button class="tool" id="btnTable" title="Insérer un tableau">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/></svg>
+    </button>
+
+    <div class="sep"></div>
+
+    <button class="tool" id="btnFind" title="Rechercher et remplacer (Ctrl+F)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    </button>
+
+    <div class="sep"></div>
+
     <button class="tool" id="btnClearFormat" title="Effacer la mise en forme">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7l4-4 12 12-4 4z"/><line x1="9" y1="11" x2="4.5" y2="15.5"/><line x1="2" y1="21" x2="22" y2="21"/></svg>
     </button>
@@ -560,12 +659,38 @@
     <span id="wordCount">0 mot</span>
     <span id="charCount">0 caractère</span>
     <div class="spacer"></div>
-    <span>Inter · 100 %</span>
+    <span>Inter</span>
+    <select class="zoom-select" id="zoomSelect" title="Zoom">
+      <option value="0.75">75 %</option>
+      <option value="0.9">90 %</option>
+      <option value="1" selected>100 %</option>
+      <option value="1.25">125 %</option>
+      <option value="1.5">150 %</option>
+    </select>
   </div>
 
   </div>
 
 </div>
+
+<div class="find-panel" id="findPanel">
+  <div class="find-head">
+    Rechercher et remplacer
+    <div class="spacer"></div>
+    <button class="tool" id="findClose" title="Fermer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+    </button>
+  </div>
+  <div class="find-row"><input id="findInput" placeholder="Rechercher…"></div>
+  <div class="find-row"><input id="replaceInput" placeholder="Remplacer par…"></div>
+  <div class="find-actions">
+    <button class="btn" id="findNext">Suivant</button>
+    <button class="btn" id="findReplace">Remplacer</button>
+    <button class="btn primary" id="findReplaceAll">Tout remplacer</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".txt,.html,.htm,.md" style="display:none">
 
 <div class="mini-chat" id="miniChat">
   <div class="mini-head">
@@ -685,6 +810,65 @@
     scheduleSave();
   });
 
+  document.getElementById('fontName').addEventListener('change', e => {
+    if (!e.target.value) return;
+    document.execCommand('styleWithCSS', false, true);
+    document.execCommand('fontName', false, e.target.value);
+    document.execCommand('styleWithCSS', false, false);
+    e.target.selectedIndex = 0;
+    page.focus();
+    scheduleSave();
+  });
+
+  function currentBlock() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) return null;
+    let node = sel.getRangeAt(0).startContainer;
+    if (node.nodeType === 3) node = node.parentElement;
+    while (node && node !== page && !/^(P|H[1-6]|LI|BLOCKQUOTE|DIV|TD|TH)$/i.test(node.tagName || '')) {
+      node = node.parentElement;
+    }
+    return node && node !== page ? node : null;
+  }
+
+  document.getElementById('lineHeight').addEventListener('change', e => {
+    if (!e.target.value) return;
+    const block = currentBlock() || page;
+    block.style.lineHeight = e.target.value;
+    e.target.selectedIndex = 0;
+    page.focus();
+    scheduleSave();
+  });
+
+  document.getElementById('btnLink').addEventListener('click', () => {
+    const url = prompt('URL du lien :', 'https://');
+    if (!url) return;
+    page.focus();
+    document.execCommand('createLink', false, url);
+    scheduleSave();
+  });
+
+  document.getElementById('btnUnlink').addEventListener('click', () => {
+    page.focus();
+    document.execCommand('unlink', false, null);
+    scheduleSave();
+  });
+
+  document.getElementById('btnTable').addEventListener('click', () => {
+    const rows = parseInt(prompt('Nombre de lignes :', '3'), 10) || 3;
+    const cols = parseInt(prompt('Nombre de colonnes :', '3'), 10) || 3;
+    if (rows < 1 || cols < 1 || rows > 50 || cols > 20) return;
+    let html = '<table>';
+    for (let r = 0; r < rows; r++) {
+      html += '<tr>' + '<td><br></td>'.repeat(cols) + '</tr>';
+    }
+    html += '</table><p><br></p>';
+    page.focus();
+    document.execCommand('insertHTML', false, html);
+    scheduleSave();
+    updateCounts();
+  });
+
   const textColor = document.getElementById('textColor');
   textColor.addEventListener('input', () => {
     document.getElementById('textDot').style.background = textColor.value;
@@ -716,7 +900,7 @@
       try { return document.queryCommandValue('formatBlock'); } catch (e) { return ''; }
     })();
     const sel = document.getElementById('styleSelect');
-    sel.value = ['h1','h2','h3'].includes(block) ? block : 'p';
+    sel.value = ['h1','h2','h3','blockquote'].includes(block) ? block : 'p';
   }
   page.addEventListener('selectionchange', refreshToolbar);
   document.addEventListener('selectionchange', () => {
@@ -758,6 +942,131 @@
       scheduleSave();
       saveState.textContent = 'Enregistré';
     }
+    if ((e.ctrlKey || e.metaKey) && (e.key === 'f' || e.key === 'h')) {
+      e.preventDefault();
+      openFind();
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      document.getElementById('btnLink').click();
+    }
+  });
+
+  /* ---------- Rechercher et remplacer ---------- */
+  const findPanel = document.getElementById('findPanel');
+  const findInput = document.getElementById('findInput');
+  const replaceInput = document.getElementById('replaceInput');
+
+  function openFind() {
+    findPanel.classList.add('open');
+    findInput.focus();
+    findInput.select();
+  }
+
+  function closeFind() {
+    findPanel.classList.remove('open');
+  }
+
+  document.getElementById('btnFind').addEventListener('click', openFind);
+  document.getElementById('findClose').addEventListener('click', closeFind);
+
+  function findNext() {
+    const term = findInput.value;
+    if (!term) return false;
+    try {
+      return window.find(term, false, false, true, false, false, false);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function replaceNext() {
+    const term = findInput.value;
+    if (!term) return;
+    const sel = window.getSelection();
+    if (sel && sel.toString() === term) {
+      page.focus();
+      document.execCommand('insertText', false, replaceInput.value);
+      findNext();
+    } else {
+      findNext();
+    }
+    scheduleSave();
+    updateCounts();
+  }
+
+  function replaceAllMatches() {
+    const term = findInput.value;
+    if (!term) return;
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    let count = 0;
+    nodes.forEach(n => {
+      if (n.nodeValue.includes(term)) {
+        count += n.nodeValue.split(term).length - 1;
+        n.nodeValue = n.nodeValue.split(term).join(replaceInput.value);
+      }
+    });
+    scheduleSave();
+    updateCounts();
+    if (count) alert(count + ' remplacement' + (count > 1 ? 's' : '') + ' effectué' + (count > 1 ? 's' : '') + '.');
+  }
+
+  document.getElementById('findNext').addEventListener('click', () => {
+    page.focus();
+    findNext();
+  });
+  document.getElementById('findReplace').addEventListener('click', replaceNext);
+  document.getElementById('findReplaceAll').addEventListener('click', replaceAllMatches);
+  findInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      page.focus();
+      findNext();
+    }
+  });
+  [findInput, replaceInput].forEach(i => i.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeFind();
+  }));
+
+  /* ---------- Zoom ---------- */
+  document.getElementById('zoomSelect').addEventListener('change', e => {
+    page.style.zoom = e.target.value;
+  });
+
+  /* ---------- Nouveau document & ouverture de fichier ---------- */
+  document.getElementById('btnNew').addEventListener('click', () => {
+    if (!confirm('Créer un nouveau document ? Le contenu actuel sera remplacé (pense à télécharger une copie si besoin).')) return;
+    page.innerHTML = '';
+    docTitle.value = 'Document sans titre';
+    scheduleSave();
+    updateCounts();
+    page.focus();
+  });
+
+  const fileInput = document.getElementById('fileInput');
+  document.getElementById('btnOpen').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', () => {
+    const file = fileInput.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = String(reader.result);
+      if (/\.html?$/i.test(file.name)) {
+        const tpl = document.createElement('div');
+        tpl.innerHTML = content;
+        tpl.querySelectorAll('script,style,link,meta,iframe,object,embed').forEach(el => el.remove());
+        page.innerHTML = tpl.innerHTML;
+      } else {
+        page.textContent = content;
+      }
+      docTitle.value = file.name.replace(/\.[^.]+$/, '');
+      scheduleSave();
+      updateCounts();
+    };
+    reader.readAsText(file);
+    fileInput.value = '';
   });
 
   load();
