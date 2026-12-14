@@ -1,0 +1,15 @@
+{
+  "name": "Hydrogen",
+  "short_name": "Hydrogen",
+  "description": "Traitement de texte minimaliste avec assistant IA",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#2f6fed",
+  "lang": "fr",
+  "icons": [
+    { "src": "assets/favicon.png", "sizes": "256x256", "type": "image/png", "purpose": "any" },
+    { "src": "assets/logo.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }
+  ]
+}

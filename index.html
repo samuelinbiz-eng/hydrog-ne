@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Hydrogen</title>
 <meta name="theme-color" content="#2f6fed">
+<link rel="manifest" href="manifest.webmanifest">
 <script>try{var t=localStorage.getItem('hydrogen.theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="icon" type="image/png" sizes="256x256" href="assets/favicon.png">
 <link rel="apple-touch-icon" href="assets/favicon.png">
@@ -1083,6 +1084,26 @@
   .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .stat-grid div { background: var(--hover); border-radius: 10px; padding: 10px 12px; font-size: 13px; }
   .stat-grid b { display: block; font-size: 17px; }
+  mark.pro-hlm { background: #ffe27a; color: inherit; padding: 0 1px; border-radius: 3px; }
+  [data-theme="dark"] mark.pro-hlm { background: #6b5a12; color: #f2f2f2; }
+  .page.linenums { counter-reset: ln; }
+  .page.linenums > * { counter-increment: ln; position: relative; }
+  .page.linenums > *::before { content: counter(ln); position: absolute; left: -34px; top: 0; font-size: 11px; color: #a4a9b3; font-family: Inter, Arial, sans-serif; }
+  .pro-cap { text-align: center; font-size: 13px; color: #5c626e; margin: 6px 0 18px; }
+  #imgBar { position: fixed; display: none; z-index: 95; background: var(--surface); border-radius: 999px; padding: 4px; gap: 2px; align-items: center; }
+  #imgBar button { border: none; background: var(--hover); color: var(--text); font: inherit; font-size: 11px; padding: 5px 10px; border-radius: 999px; cursor: pointer; }
+  #imgBar button:hover { background: var(--chip-on); }
+  #resumeBanner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 14px; }
+  #resumeBanner:empty { display: none; }
+  #resumeBanner .rb-title { font-size: 12.5px; color: var(--muted); }
+  #resumeBanner button { border: none; background: var(--hover); color: var(--text); font: inherit; font-size: 12px; padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+  #resumeBanner button:hover { background: var(--chip-on); }
+  .cont-chip { border: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; font-size: 12px; padding: 5px 11px; border-radius: 999px; cursor: pointer; }
+  .cont-chip:hover { background: var(--hover); }
+  .snip-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; }
+  .snip-item:hover { background: var(--hover); }
+  .snip-item b { min-width: 90px; }
+  .snip-item span { flex: 1; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -1100,6 +1121,7 @@
   </header>
   <main class="home-body">
     <div class="home-filters" id="homeFilters"></div>
+    <div id="resumeBanner"></div>
     <div id="homeList"></div>
   </main>
 </div>
@@ -1127,7 +1149,7 @@
       </button>
     </div>
     <div class="chat-answer" id="chatAnswer">
-      <div class="chat-empty">L’assistant lit ton document et propose des modifications à appliquer en un clic.<div class="chip-row"><button class="suggest" data-q="Résume ce document en 5 points">Résumer</button><button class="suggest" data-q="Corrige l'orthographe et la grammaire de tout le document">Corriger</button><button class="suggest" data-q="Reformule ce document dans un style plus professionnel">Style pro</button><button class="suggest" data-q="Traduis ce document en anglais">Traduire</button><button class="suggest" data-q="Propose un plan structuré avec des titres pour ce document">Plan</button></div></div>
+      <div class="chat-empty">L’assistant lit ton document et propose des modifications à appliquer en un clic.<div class="chip-row"><button class="suggest" data-q="Résume ce document en 5 points">Résumer</button><button class="suggest" data-q="Corrige l'orthographe et la grammaire de tout le document">Corriger</button><button class="suggest" data-q="Reformule ce document dans un style plus professionnel">Style pro</button><button class="suggest" data-q="Traduis ce document en anglais">Traduire</button><button class="suggest" data-q="Propose un plan structuré avec des titres pour ce document">Plan</button><button class="cont-chip" id="contChip">✍ Continuer la rédaction</button></div></div>
     </div>
     <div class="chat-input">
       <div class="input-capsule">
@@ -1444,9 +1466,11 @@
   </div>
   <div class="find-row"><input id="findInput" placeholder="Rechercher…"></div>
   <div class="find-row"><input id="replaceInput" placeholder="Remplacer par…"></div>
-  <div class="find-opts"><label><input type="checkbox" id="findCase"> Respecter la casse</label><span class="spacer"></span><span id="findCount"></span></div>
+  <div class="find-opts"><label><input type="checkbox" id="findCase"> Respecter la casse</label><label style="margin-left:10px"><input type="checkbox" id="findRegex"> Regex</label><span class="spacer"></span><span id="findCount"></span></div>
   <div class="find-actions">
     <button class="btn" id="findNext">Suivant</button>
+    <button class="btn" id="findHlAll">Tout surligner</button>
+    <button class="btn" id="findHlClear">Effacer</button>
     <button class="btn" id="findReplace">Remplacer</button>
     <button class="btn primary" id="findReplaceAll">Tout remplacer</button>
   </div>
@@ -4481,7 +4505,21 @@
       r.interimResults = false;
       r.onresult = ev => {
         for (let i = ev.resultIndex; i < ev.results.length; i++) {
-          if (ev.results[i].isFinal) proInsertHTML(escapeHtml(ev.results[i][0].transcript.trim()) + ' ');
+          if (!ev.results[i].isFinal) continue;
+          let t = ev.results[i][0].transcript.trim();
+          t = t.replace(/\bpoint d[’']exclamation\b/gi, '! ')
+            .replace(/\bpoint d[’']interrogation\b/gi, '? ')
+            .replace(/\bpoint virgule\b/gi, '; ')
+            .replace(/\b(deux points|colon)\b/gi, ' : ')
+            .replace(/\bpoint\b/gi, '. ')
+            .replace(/\bvirgule\b/gi, ', ')
+            .replace(/\b(ouvrir (les )?guillemets?|guillemet ouvrant)\b/gi, '« ')
+            .replace(/\b(fermer (les )?guillemets?|guillemet fermant)\b/gi, ' »')
+            .replace(/\b(nouveau paragraphe)\b/gi, '\n\n')
+            .replace(/\b(\u00e0 la ligne|nouvelle? ligne)\b/gi, '\n');
+          t = t.replace(/\s+([,.!?;:])/g, '$1').replace(/([.!?])\s+([a-z\u00e0-\u00ff])/g, (m, p, c) => p + ' ' + c.toUpperCase());
+          if (t) t = t.charAt(0).toUpperCase() + t.slice(1);
+          proInsertHTML(escapeHtml(t) + ' ');
         }
       };
       r.onend = () => { proRecog = null; };
@@ -4829,12 +4867,223 @@
     }
   });
 
+  /* ---------- PRO21 : fonctionnalités d'efficacité ---------- */
+  const PRO21 = {};
+  let proFmt = null;
+  PRO21.snips = function () {
+    const snips = readJSON('hydrogen.snips', []);
+    const back = document.createElement('div');
+    back.className = 'modal-backdrop open';
+    const box = document.createElement('div');
+    box.className = 'modal';
+    box.innerHTML = '<h3>Mes snippets (raccourcis de texte)</h3><div id="snipList" style="max-height:38vh;overflow:auto"></div><div style="display:flex;gap:8px;margin-top:12px"><input id="snipK" placeholder="Raccourci (ex: @@adr)" style="flex:1"><input id="snipT" placeholder="Texte à insérer" style="flex:2"></div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px"><button class="btn" data-a="ok">Fermer</button><button class="btn primary" data-a="add">Ajouter</button></div>';
+    const render = () => {
+      const list = box.querySelector('#snipList');
+      if (!snips.length) { list.innerHTML = '<div class="answer-status">Aucun snippet. Tape ensuite ton raccourci dans le document : il se développe automatiquement.</div>'; return; }
+      list.innerHTML = '';
+      snips.forEach((s, i) => {
+        const row = document.createElement('div');
+        row.className = 'snip-item';
+        row.innerHTML = '<b>' + escapeHtml(s.k) + '</b><span>' + escapeHtml(s.t) + '</span>';
+        const del = document.createElement('button');
+        del.className = 'filter-chip';
+        del.textContent = 'Supprimer';
+        del.onclick = () => { snips.splice(i, 1); try { localStorage.setItem('hydrogen.snips', JSON.stringify(snips)); } catch (e) {} render(); };
+        row.appendChild(del);
+        list.appendChild(row);
+      });
+    };
+    render();
+    box.querySelector('[data-a="ok"]').onclick = () => back.remove();
+    box.querySelector('[data-a="add"]').onclick = () => {
+      const k = box.querySelector('#snipK').value.trim();
+      const t = box.querySelector('#snipT').value;
+      if (k.length < 2 || !t) { toast('Raccourci (2 caractères min.) et texte requis.'); return; }
+      snips.push({ k, t });
+      try { localStorage.setItem('hydrogen.snips', JSON.stringify(snips)); } catch (e) {}
+      box.querySelector('#snipK').value = '';
+      box.querySelector('#snipT').value = '';
+      render();
+    };
+    back.appendChild(box);
+    document.body.appendChild(back);
+    back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+  };
+  PRO21.cont = async function () {
+    if (!aiCfg.key) { openSettings(); toast('Configure d’abord une clé API pour l’IA.'); return; }
+    const txt = page.innerText.slice(-600);
+    if (!txt.trim()) { toast('Le document est vide — écris quelques mots d’abord.'); return; }
+    restoreRange();
+    page.focus();
+    toast('Hydrogen AI rédige la suite…');
+    try {
+      const out = await askAI([
+        { role: 'system', content: 'Tu es un assistant de rédaction intégré à un traitement de texte. Continue le texte de l’utilisateur de façon fluide, dans le même style et la même langue. Ne réponds QUE par la suite du texte (2 à 5 phrases maximum), sans introduction, sans titre, sans guillemets, sans commentaire.' },
+        { role: 'user', content: 'Texte en cours :\n' + txt }
+      ]);
+      const clean = String(out || '').replace(/^["«»\s]+|["»\s]+$/g, '');
+      if (!clean) { toast('Aucune réponse de l’IA.'); return; }
+      document.execCommand('insertText', false, clean);
+      scheduleSave();
+      updateCounts();
+      toast('Suite du texte insérée.');
+    } catch (e) {
+      toast('IA indisponible : ' + e.message, 4000);
+    }
+  };
+  PRO21.fmtcopy = function () {
+    const sel = window.getSelection();
+    if (!sel.rangeCount) { toast('Place le curseur dans le texte à copier.'); return; }
+    let el = sel.getRangeAt(0).startContainer;
+    if (el.nodeType === 3) el = el.parentNode;
+    if (!page.contains(el)) el = page;
+    const cs = getComputedStyle(el);
+    proFmt = { ff: cs.fontFamily, fs: cs.fontSize, fw: cs.fontWeight, fst: cs.fontStyle, td: cs.textDecorationLine || cs.textDecoration, c: cs.color };
+    toast('Format copié — sélectionne du texte puis Ctrl+Alt+V pour l’appliquer.');
+  };
+  PRO21.fmtapply = function () {
+    if (!proFmt) { toast('Copie d’abord un format (Ctrl+Alt+C).'); return; }
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) { toast('Sélectionne du texte à reformater.'); return; }
+    const r = sel.getRangeAt(0);
+    const frag = r.extractContents();
+    const span = document.createElement('span');
+    span.style.cssText = 'font-family:' + proFmt.ff + ';font-size:' + proFmt.fs + ';font-weight:' + proFmt.fw + ';font-style:' + proFmt.fst + ';color:' + proFmt.c + (proFmt.td && proFmt.td !== 'none' ? ';text-decoration:' + proFmt.td : '');
+    span.appendChild(frag);
+    r.insertNode(span);
+    sel.removeAllRanges();
+    scheduleSave();
+    toast('Format appliqué.');
+  };
+  PRO21.nav = function () {
+    const heads = [...page.querySelectorAll('h1,h2,h3')];
+    const back = document.createElement('div');
+    back.className = 'modal-backdrop open';
+    const box = document.createElement('div');
+    box.className = 'modal';
+    box.innerHTML = '<h3>Volet de navigation</h3>';
+    const list = document.createElement('div');
+    list.style.cssText = 'max-height:50vh;overflow:auto';
+    if (!heads.length) list.innerHTML = '<div class="answer-status">Aucun titre — utilise Titre 1 / Titre 2 / Titre 3 pour structurer ton document.</div>';
+    heads.forEach(h => {
+      const b = document.createElement('button');
+      b.className = 'snip-item';
+      b.style.cssText = 'width:100%;text-align:left;border:none;background:none;cursor:pointer;font:inherit';
+      b.textContent = (h.tagName === 'H2' ? '   ' : h.tagName === 'H3' ? '      ' : '') + (h.textContent || '').slice(0, 60);
+      b.onclick = () => { back.remove(); h.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+      list.appendChild(b);
+    });
+    box.appendChild(list);
+    const foot = document.createElement('div');
+    foot.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px';
+    const cb = document.createElement('button');
+    cb.className = 'btn';
+    cb.textContent = 'Fermer';
+    cb.onclick = () => back.remove();
+    foot.appendChild(cb);
+    box.appendChild(foot);
+    back.appendChild(box);
+    document.body.appendChild(back);
+    back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+  };
+  PRO21.bmlist = function () {
+    const bms = [...page.querySelectorAll('a.pro-bm')];
+    const back = document.createElement('div');
+    back.className = 'modal-backdrop open';
+    const box = document.createElement('div');
+    box.className = 'modal';
+    box.innerHTML = '<h3>Signets du document</h3>';
+    const list = document.createElement('div');
+    list.style.cssText = 'max-height:50vh;overflow:auto';
+    if (!bms.length) list.innerHTML = '<div class="answer-status">Aucun signet — ajoute-en via Insertion › Signet.</div>';
+    bms.forEach(b => {
+      const row = document.createElement('button');
+      row.className = 'snip-item';
+      row.style.cssText = 'width:100%;text-align:left;border:none;background:none;cursor:pointer;font:inherit';
+      row.textContent = (b.textContent || 'Signet').slice(0, 60);
+      row.onclick = () => { back.remove(); b.scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+      list.appendChild(row);
+    });
+    box.appendChild(list);
+    const foot = document.createElement('div');
+    foot.style.cssText = 'display:flex;justify-content:flex-end;margin-top:10px';
+    const cb = document.createElement('button');
+    cb.className = 'btn';
+    cb.textContent = 'Fermer';
+    cb.onclick = () => back.remove();
+    foot.appendChild(cb);
+    box.appendChild(foot);
+    back.appendChild(box);
+    document.body.appendChild(back);
+    back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+  };
+  PRO21.linenums = function () {
+    page.classList.toggle('linenums');
+    toast('Numéros de ligne ' + (page.classList.contains('linenums') ? 'affichés.' : 'masqués.'));
+    refreshPagesDebounced();
+  };
+  PRO21.vdiff = function () {
+    const hist = getHistory();
+    if (!hist.length) { toast('Aucune version enregistrée pour comparer.'); return; }
+    const opts = [{ label: 'Version actuelle', html: page.innerHTML }].concat(hist.slice(0, 8).map(h => ({ label: (h.title || 'Version') + ' — ' + new Date(h.ts).toLocaleString('fr-FR'), html: h.html || '' })));
+    dmPick('Comparer quelle version ?', opts.map((o, i) => ({ label: o.label, value: String(i) }))).then(ai => {
+      if (ai === null) return;
+      const a = opts[+ai];
+      const rest = opts.filter((_, i) => i !== +ai);
+      dmPick('…avec quelle version ?', rest.map((o, i) => ({ label: o.label, value: String(i) }))).then(bi => {
+        if (bi === null) return;
+        const b = rest[+bi];
+        dmShowDiff(a.html, b.html, 'Comparaison de versions');
+      });
+    });
+  };
+  PRO21.caption = function () {
+    restoreRange();
+    const sel = window.getSelection();
+    let img = null;
+    if (sel.rangeCount) {
+      let n = sel.getRangeAt(0).startContainer;
+      if (n.nodeType === 3) n = n.parentNode;
+      img = n.closest ? n.closest('img') : null;
+    }
+    if (!img) {
+      const all = page.querySelectorAll('img');
+      img = all.length ? all[all.length - 1] : null;
+    }
+    if (!img) { toast('Aucune image : insère d’abord une image, place le curseur dessus, puis ajoute la légende.'); return; }
+    askInput('Légende d’image', [{ key: 't', label: 'Texte de la légende' }]).then(r => {
+      if (!r || !r.t) return;
+      const figs = page.querySelectorAll('.pro-cap').length + 1;
+      const cap = document.createElement('div');
+      cap.className = 'pro-cap';
+      cap.textContent = 'Figure ' + figs + ' — ' + r.t;
+      if (img.nextSibling) img.parentNode.insertBefore(cap, img.nextSibling);
+      else img.parentNode.appendChild(cap);
+      scheduleSave();
+      toast('Légende ajoutée.');
+    });
+  };
+  PRO21.insertdoc = function () {
+    const docs = readDocs();
+    const others = Object.keys(docs).filter(id => id !== docId).map(id => ({ label: docs[id].title || 'Document sans titre', value: id }));
+    if (!others.length) { toast('Aucun autre document à insérer.'); return; }
+    dmPick('Insérer le contenu de quel document ?', others).then(id => {
+      if (!id) return;
+      restoreRange();
+      proInsertHTML('<hr>' + (docs[id].html || ''));
+      scheduleSave();
+      updateCounts();
+      refreshPagesDebounced();
+      toast('Document inséré au curseur.');
+    });
+  };
+  window.PRO21 = PRO21;
   const _runMenu = runMenu;
   runMenu = function (a) {
     if (typeof a === 'string' && (a.indexOf('dm:') === 0 || a.indexOf('tpl:') === 0)) {
       const parts = a.split(':');
       const k = parts[0] === 'dm' ? parts[1] : 'tpl';
-      if (k !== 'tpl' && window.PRO30 && window.PRO30[k]) { window.PRO30[k](); return; }
+      if (k !== 'tpl' && ((window.PRO30 && window.PRO30[k]) || (window.PRO21 && window.PRO21[k]))) { ((window.PRO30 && window.PRO30[k]) ? window.PRO30 : window.PRO21)[k](); return; }
       if (k === 'rev') dmRev();
       else if (k === 'focus') dmFocus();
       else if (k === 'spell') { dmState.spell = !dmState.spell; dmApplyState(); toast('Correcteur orthographique ' + (dmState.spell ? 'activé' : 'désactivé') + '.'); }
@@ -4901,6 +5150,424 @@
   MENUS.format.push('-', ['Colonnes', 'dm:cols'], ['Bordure de page', 'dm:pborder'], ['Espacement des paragraphes', 'dm:spacing'], ['Largeur de tabulation', 'dm:tabsize'], '-', ['Tableau : fusionner les cellules', 'dm:tmerge'], ['Tableau : diviser les cellules', 'dm:tsplit'], ['Tableau : trier', 'dm:tsort'], ['Tableau : somme / moyenne', 'dm:tsum'], ['Tableau : zébrage & en-tête', 'dm:tzebra']);
   MENUS.view.push('-', ['Orientation (portrait / paysage)', 'dm:orient'], ['Filigrane', 'dm:wm'], ['En-tête et pied de page', 'dm:hf'], ['Aperçu deux pages', 'dm:book']);
   MENUS.tools.push('-', ['Corbeille', 'dm:trash'], ['Sauvegarde complète', 'dm:backup'], ['Restaurer une sauvegarde', 'dm:restore'], ['Métadonnées du document', 'dm:dmeta'], '-', ['Palette de commandes', 'dm:palette'], ['Statistiques détaillées', 'dm:stats2'], ['Dictée vocale', 'dm:dictate'], ['Lecture à voix haute', 'dm:tts'], ['Typographie automatique', 'dm:typo'], ['Modèles pro', 'dm:protpl']);
+  MENUS.view.push('-', ['Volet de navigation', 'dm:nav'], ['Numéros de ligne', 'dm:linenums'], ['Signets du document', 'dm:bmlist'], ['Comparer les versions', 'dm:vdiff']);
+  MENUS.tools.push('-', ['Mes snippets', 'dm:snips'], ['Copier le format (Ctrl+Alt+C)', 'dm:fmtcopy'], ['Appliquer le format (Ctrl+Alt+V)', 'dm:fmtapply'], ['Insérer un document au curseur', 'dm:insertdoc'], ['Continuer la rédaction (IA)', 'dm:cont']);
+  MENUS.insert.push('-', ['Légende d’image', 'dm:caption'], ['Suite de la rédaction (IA)', 'dm:cont']);
+  const findRegexChk = document.getElementById('findRegex');
+  const findHlAllBtn = document.getElementById('findHlAll');
+  const findHlClearBtn = document.getElementById('findHlClear');
+  function proFullText() {
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+    let s = '', n;
+    while ((n = walker.nextNode())) s += n.nodeValue;
+    return s;
+  }
+  function proFindRe() {
+    const t = findInput.value;
+    if (!t) return null;
+    try { return new RegExp(t, 'g' + (findCase.checked ? '' : 'i')); } catch (e) { return null; }
+  }
+  function proRangeFromIndex(idx, len) {
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+    let acc = 0, startN = null, startO = 0, endN = null, endO = 0, n;
+    while ((n = walker.nextNode())) {
+      const l = n.nodeValue.length;
+      if (!startN && idx < acc + l) { startN = n; startO = idx - acc; }
+      if (!endN && idx + len <= acc + l) { endN = n; endO = idx + len - acc; }
+      acc += l;
+      if (startN && endN) break;
+    }
+    if (!startN || !endN) return null;
+    const r = document.createRange();
+    r.setStart(startN, startO);
+    r.setEnd(endN, endO);
+    return r;
+  }
+  function proCaretIndex() {
+    const sel = window.getSelection();
+    if (!sel || !sel.rangeCount) return 0;
+    const r = sel.getRangeAt(0);
+    const pre = r.cloneRange();
+    pre.selectNodeContents(page);
+    pre.setEnd(r.startContainer, r.startOffset);
+    return pre.toString().length;
+  }
+  const _findNext21 = findNext;
+  findNext = function () {
+    if (!findRegexChk || !findRegexChk.checked) return _findNext21();
+    const re = proFindRe();
+    if (!re) { findCount.textContent = 'Regex invalide'; return false; }
+    const text = proFullText();
+    let from = proCaretIndex();
+    re.lastIndex = from;
+    let m = re.exec(text);
+    if (!m) { re.lastIndex = 0; m = re.exec(text); if (!m) { findCount.textContent = '0 résultat'; return false; } }
+    const r = proRangeFromIndex(m.index, m[0].length);
+    if (!r) return false;
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(r);
+    return true;
+  };
+  const frRep = document.getElementById('findReplace');
+  if (frRep) {
+    const frRep2 = frRep.cloneNode(true);
+    frRep.parentNode.replaceChild(frRep2, frRep);
+    frRep2.addEventListener('click', () => {
+      if (!findRegexChk || !findRegexChk.checked) { replaceNext(); return; }
+      const sel = window.getSelection();
+      if (sel && sel.rangeCount && !sel.isCollapsed && page.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+        page.focus();
+        document.execCommand('insertText', false, replaceInput.value);
+        scheduleSave();
+        updateCounts();
+        updateFindCount();
+      }
+      page.focus();
+      findNext();
+    });
+  }
+  function proHlClear() {
+    page.querySelectorAll('mark.pro-hlm').forEach(mk => {
+      const p = mk.parentNode;
+      if (!p) return;
+      p.replaceChild(document.createTextNode(mk.textContent), mk);
+      p.normalize();
+    });
+  }
+  function proHlAll() {
+    if (!findInput.value) { toast('Tape un terme à rechercher.'); return; }
+    proHlClear();
+    const re = (findRegexChk && findRegexChk.checked) ? proFindRe() : new RegExp(escRe(findInput.value), 'g' + (findCase.checked ? '' : 'i'));
+    if (!re) { toast('Expression régulière invalide.'); return; }
+    const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+    const targets = [];
+    while (walker.nextNode()) {
+      const n = walker.currentNode;
+      if (!n.nodeValue.trim()) continue;
+      re.lastIndex = 0;
+      if (re.test(n.nodeValue)) targets.push(n);
+    }
+    let count = 0;
+    targets.forEach(n => {
+      re.lastIndex = 0;
+      let m, last = 0, hit = false;
+      const frag = document.createDocumentFragment();
+      while ((m = re.exec(n.nodeValue))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(n.nodeValue.slice(last, m.index)));
+        const mk = document.createElement('mark');
+        mk.className = 'pro-hlm';
+        mk.textContent = m[0];
+        frag.appendChild(mk);
+        last = m.index + m[0].length;
+        hit = true;
+        count++;
+        if (!m[0].length) re.lastIndex++;
+      }
+      if (!hit) return;
+      if (last < n.nodeValue.length) frag.appendChild(document.createTextNode(n.nodeValue.slice(last)));
+      n.parentNode.replaceChild(frag, n);
+    });
+    toast(count ? count + ' correspondance' + (count > 1 ? 's' : '') + ' surlignée' + (count > 1 ? 's' : '') + '.' : 'Aucun résultat.');
+  }
+  if (findHlAllBtn) findHlAllBtn.addEventListener('click', () => { page.focus(); proHlAll(); });
+  if (findHlClearBtn) findHlClearBtn.addEventListener('click', () => { page.focus(); proHlClear(); });
+  if (findRegexChk) findRegexChk.addEventListener('change', () => {
+    if (findRegexChk.checked && findInput.value) {
+      const re = proFindRe();
+      if (!re) findCount.textContent = 'Regex invalide';
+    } else {
+      updateFindCount();
+    }
+  });
+  const frAll = document.getElementById('findReplaceAll');
+  if (frAll) {
+    const frAll2 = frAll.cloneNode(true);
+    frAll.parentNode.replaceChild(frAll2, frAll);
+    frAll2.addEventListener('click', () => {
+      if (!findRegexChk || !findRegexChk.checked) { replaceAllMatches(); return; }
+      const re = proFindRe();
+      if (!re) { toast('Expression régulière invalide.'); return; }
+      commitSave();
+      const walker = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
+      const nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      let count = 0;
+      nodes.forEach(n => {
+        re.lastIndex = 0;
+        const out = n.nodeValue.replace(re, (...a) => {
+          count++;
+          const groups = a.slice(0, -2);
+          return replaceInput.value.replace(/\$(\d)/g, (s, d) => (groups[+d] !== undefined ? groups[+d] : ''));
+        });
+        if (out !== n.nodeValue) n.nodeValue = out;
+      });
+      if (count) {
+        forceHist = true;
+        commitSave();
+        updateCounts();
+        updateFindCount();
+        toast(count + ' remplacement' + (count > 1 ? 's' : '') + '.');
+      } else {
+        toast('Aucun résultat.');
+      }
+    });
+  }
+  const _renderHome21 = renderHome;
+  renderHome = function () {
+    _renderHome21();
+    const rb = document.getElementById('resumeBanner');
+    if (!rb) return;
+    const docs = readDocs();
+    const last = readJSON('hydrogen.lastOpen', []).filter(id => docs[id]).slice(0, 3);
+    rb.innerHTML = '';
+    if (!last.length) return;
+    const t = document.createElement('span');
+    t.className = 'rb-title';
+    t.textContent = 'Reprendre :';
+    rb.appendChild(t);
+    last.forEach(id => {
+      const b = document.createElement('button');
+      b.textContent = (docs[id].title || 'Document sans titre').slice(0, 32);
+      b.onclick = () => { homeLeave(); openDoc(id); };
+      rb.appendChild(b);
+    });
+  };
+  const _commitSave21 = commitSave;
+  commitSave = function () {
+    const t = (docTitle.value || '').trim();
+    if (!t || t === 'Document sans titre') {
+      const first = stripHtml(page.innerHTML);
+      if (first) docTitle.value = first.slice(0, 60).trim() + (first.length > 60 ? '…' : '');
+    }
+    _commitSave21();
+  };
+  function proTrackOpen(id) {
+    try {
+      let l = readJSON('hydrogen.lastOpen', []);
+      l = l.filter(x => x !== id);
+      l.unshift(id);
+      localStorage.setItem('hydrogen.lastOpen', JSON.stringify(l.slice(0, 6)));
+    } catch (e) {}
+  }
+  const _dmDoOpen21 = dmDoOpen;
+  dmDoOpen = function (id) { proTrackOpen(id); _dmDoOpen21(id); };
+  PRO30.palette = function () {
+    const back = document.createElement('div');
+    back.className = 'modal-backdrop open';
+    const box = document.createElement('div');
+    box.className = 'modal';
+    const all = [];
+    Object.keys(MENUS).forEach(mk => MENUS[mk].forEach(it => { if (it !== '-') all.push({ label: it[0], act: it[1], menu: mk }); }));
+    let use = {};
+    try { use = JSON.parse(localStorage.getItem('hydrogen.palUse')) || {}; } catch (e) { use = {}; }
+    const bump = lbl => { use[lbl] = (use[lbl] || 0) + 1; try { localStorage.setItem('hydrogen.palUse', JSON.stringify(use)); } catch (e) {} };
+    all.sort((a, b) => (use[b.label] || 0) - (use[a.label] || 0) || a.label.localeCompare(b.label, 'fr'));
+    box.innerHTML = '<h3>Palette de commandes</h3><input class="pal-input" placeholder="Tape une commande…"><div class="pal-list"></div>';
+    const input = box.querySelector('.pal-input');
+    const list = box.querySelector('.pal-list');
+    let sel = 0, shown = all;
+    const render = () => {
+      list.innerHTML = '';
+      shown.forEach((it, i) => {
+        const b = document.createElement('button');
+        b.className = 'pal-item' + (i === sel ? ' sel' : '');
+        b.innerHTML = '<span>' + escapeHtml(it.label) + '</span><small>' + it.menu + '</small>';
+        b.onclick = () => { bump(it.label); back.remove(); runMenu(it.act); };
+        list.appendChild(b);
+      });
+    };
+    input.addEventListener('input', () => {
+      const q = input.value.toLowerCase();
+      shown = all.filter(it => it.label.toLowerCase().includes(q));
+      sel = 0;
+      render();
+    });
+    input.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown') { sel = Math.min(shown.length - 1, sel + 1); render(); e.preventDefault(); }
+      if (e.key === 'ArrowUp') { sel = Math.max(0, sel - 1); render(); e.preventDefault(); }
+      if (e.key === 'Enter' && shown[sel]) { bump(shown[sel].label); back.remove(); runMenu(shown[sel].act); }
+      if (e.key === 'Escape') back.remove();
+    });
+    back.appendChild(box);
+    document.body.appendChild(back);
+    back.addEventListener('mousedown', e => { if (e.target === back) back.remove(); });
+    render();
+    input.focus();
+  };
+  page.addEventListener('input', () => {
+    const snips = readJSON('hydrogen.snips', []);
+    if (!snips.length) return;
+    try {
+      const sel = window.getSelection();
+      if (!sel.rangeCount || !sel.isCollapsed) return;
+      const n = sel.anchorNode;
+      if (!n || n.nodeType !== 3 || !n.data) return;
+      const i = sel.anchorOffset;
+      const before = n.data.slice(0, i);
+      for (const s of snips) {
+        if (s.k && s.k.length >= 2 && before.endsWith(s.k)) {
+          const r = document.createRange();
+          r.setStart(n, i - s.k.length);
+          r.setEnd(n, i);
+          r.deleteContents();
+          const tpl = document.createElement('template');
+          tpl.innerHTML = s.t;
+          const frag = tpl.content;
+          const mk = document.createTextNode('\u200b');
+          frag.appendChild(mk);
+          r.insertNode(frag);
+          const sr = document.getSelection();
+          sr.removeAllRanges();
+          const r2 = document.createRange();
+          r2.setStart(mk, 1);
+          r2.collapse(true);
+          sr.addRange(r2);
+          mk.remove();
+          scheduleSave();
+          break;
+        }
+      }
+    } catch (e) {}
+  });
+  page.addEventListener('input', () => {
+    if (localStorage.getItem('hydrogen.typo') !== '1') return;
+    try {
+      const sel = window.getSelection();
+      if (!sel.rangeCount || !sel.isCollapsed) return;
+      const n = sel.anchorNode;
+      if (!n || n.nodeType !== 3 || !n.data) return;
+      const i = sel.anchorOffset;
+      if (i < 2) return;
+      const ch = n.data[i - 1];
+      if (ch === ' ' && n.data[i - 2] === ' ') {
+        const r = document.createRange();
+        r.setStart(n, i - 2);
+        r.setEnd(n, i);
+        r.deleteContents();
+        r.insertNode(document.createTextNode(' '));
+        const sr = document.getSelection();
+        sr.removeAllRanges();
+        const r2 = document.createRange();
+        r2.setStart(n, i - 1);
+        r2.collapse(true);
+        sr.addRange(r2);
+        return;
+      }
+      if (/[a-z\u00e0-\u00ff]/.test(ch) && i >= 3) {
+        const b = n.data.slice(0, i - 1);
+        if (/[.!?] $/.test(b) && !/[.!?]\s\d$/.test(b)) {
+          const r = document.createRange();
+          r.setStart(n, i - 1);
+          r.setEnd(n, i);
+          r.deleteContents();
+          r.insertNode(document.createTextNode(ch.toUpperCase()));
+          const sr = document.getSelection();
+          sr.removeAllRanges();
+          const r2 = document.createRange();
+          r2.setStart(n, i);
+          r2.collapse(true);
+          sr.addRange(r2);
+        }
+      }
+    } catch (e) {}
+  });
+  page.addEventListener('dragover', e => {
+    if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; }
+  });
+  page.addEventListener('drop', e => {
+    if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+    const files = [...e.dataTransfer.files].filter(f => f.type.startsWith('image/'));
+    if (!files.length) return;
+    e.preventDefault();
+    files.forEach(f => {
+      const rd = new FileReader();
+      rd.onload = () => {
+        restoreRange();
+        proInsertHTML('<img src="' + rd.result + '" style="max-width:100%">');
+        scheduleSave();
+        refreshPagesDebounced();
+      };
+      rd.readAsDataURL(f);
+    });
+  });
+  const imgBar = document.createElement('div');
+  imgBar.id = 'imgBar';
+  [['25', '25 %'], ['50', '50 %'], ['75', '75 %'], ['100', '100 %']].forEach(p => {
+    const b = document.createElement('button');
+    b.textContent = p[1];
+    b.onclick = e => {
+      e.stopPropagation();
+      const img = imgBar._img;
+      if (img) { img.style.width = p[0] + '%'; img.style.height = 'auto'; scheduleSave(); refreshPagesDebounced(); }
+      imgBar.style.display = 'none';
+    };
+    imgBar.appendChild(b);
+  });
+  document.body.appendChild(imgBar);
+  document.addEventListener('click', e => {
+    const img = e.target.closest ? e.target.closest('#page img') : null;
+    if (img) {
+      const rect = img.getBoundingClientRect();
+      imgBar._img = img;
+      imgBar.style.display = 'flex';
+      imgBar.style.top = Math.max(8, rect.top + window.scrollY - 42) + 'px';
+      imgBar.style.left = Math.max(8, Math.min(rect.left + window.scrollX, window.innerWidth - 210)) + 'px';
+    } else if (!(e.target.closest && e.target.closest('#imgBar'))) {
+      imgBar.style.display = 'none';
+    }
+  });
+  window.addEventListener('scroll', () => { imgBar.style.display = 'none'; }, true);
+  const homeScreenEl = document.getElementById('homeScreen');
+  if (homeScreenEl) {
+    homeScreenEl.addEventListener('dragover', e => { e.preventDefault(); });
+    homeScreenEl.addEventListener('drop', async e => {
+      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const docs = readDocs();
+      let n = 0;
+      for (const f of [...e.dataTransfer.files]) {
+        let html = '';
+        try {
+          if (/\.docx?$/i.test(f.name) && window.mammoth) {
+            const res = await mammoth.convertToHtml({ arrayBuffer: await f.arrayBuffer() });
+            html = res.value;
+          } else if (/\.html?$/i.test(f.name)) {
+            html = await f.text();
+          } else if (/\.(txt|md|csv)$/i.test(f.name)) {
+            html = (await f.text()).split(/\n{2,}/).map(p => '<p>' + escapeHtml(p).replace(/\n/g, '<br>') + '</p>').join('');
+          } else {
+            continue;
+          }
+        } catch (err) { continue; }
+        if (!html.trim()) continue;
+        const id = 'd' + Date.now().toString(36) + n;
+        docs[id] = { html, title: f.name.replace(/\.[^.]+$/, ''), ts: Date.now(), created: Date.now(), opened: Date.now() };
+        n++;
+      }
+      if (n) {
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(docs)); } catch (err) { toast('Stockage plein.'); return; }
+        renderHome();
+        toast(n + ' document' + (n > 1 ? 's' : '') + ' importé' + (n > 1 ? 's' : '') + '.');
+      }
+    });
+  }
+  document.addEventListener('click', e => {
+    if (e.target.closest && e.target.closest('#contChip')) {
+      if (chatBusy) return;
+      PRO21.cont();
+    }
+  });
+  document.addEventListener('keydown', e => {
+    if (!e.altKey || !e.ctrlKey) return;
+    const k = (e.key || '').toLowerCase();
+    if (k === 'c') { e.preventDefault(); PRO21.fmtcopy(); }
+    if (k === 'v') { e.preventDefault(); PRO21.fmtapply(); }
+  });
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
   const TOOLS_BASE = MENUS.tools.slice();
   const _openMenu = openMenu;
   openMenu = function (b) {
