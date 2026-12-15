@@ -343,7 +343,8 @@
   .ctx-strip::-webkit-scrollbar { display: none; }
   .ctx-lbl { display: none; font-size: 12px; white-space: nowrap; }
   @media (min-width: 1025px) {
-    .ctx-strip .tool { gap: 6px; padding: 0 9px; }
+    .ctx-strip .tool { display: inline-flex; align-items: center; width: auto; height: 30px; gap: 6px; padding: 0 10px; }
+    .ctx-strip .tool svg { flex-shrink: 0; }
     .ctx-strip .ctx-lbl { display: inline; }
   }
   body.ctx-open .toolbar > *:not(.ctx-strip) { display: none !important; }
