@@ -339,8 +339,13 @@
   #shareMenu { position: fixed; top: 90px; right: 16px; }
 
   /* ---------- Barres d'outils contextuelles (menubar) ---------- */
-  .ctx-strip { display: none; align-items: center; gap: 1px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .ctx-strip { display: none; align-items: center; gap: 1px; min-width: 0; overflow-x: auto; scrollbar-width: none; justify-content: safe center; }
   .ctx-strip::-webkit-scrollbar { display: none; }
+  .ctx-lbl { display: none; font-size: 12px; white-space: nowrap; }
+  @media (min-width: 1025px) {
+    .ctx-strip .tool { gap: 6px; padding: 0 9px; }
+    .ctx-strip .ctx-lbl { display: inline; }
+  }
   body.ctx-open .toolbar > *:not(.ctx-strip) { display: none !important; }
   body.ctx-open .toolbar .ctx-strip { display: flex; flex: 1 1 auto; }
   body.ctx-open .toolbar.tb2.no-items { display: none; }
@@ -953,7 +958,7 @@
   .menu-pop button:hover { background: var(--hover); }
   .menu-sep { height: 1px; background: var(--border); margin: 5px 4px; }
   .dl-menu { top: 56px; }
-  .toolbar { margin: 3px 14px 2px; padding: 0 10px; height: 40px; border-radius: 14px; background: var(--tb); border-bottom: none; flex-wrap: nowrap; overflow-x: auto; gap: 1px; scrollbar-width: none; }
+  .toolbar { margin: 3px 14px 2px; padding: 0 10px; height: 40px; border-radius: 14px; background: var(--tb); border-bottom: none; flex-wrap: nowrap; overflow-x: auto; gap: 1px; scrollbar-width: none; justify-content: center; justify-content: safe center; }
   .toolbar::-webkit-scrollbar { display: none; }
   .toolbar .tool:hover, .toolbar select.tool-select:hover, .toolbar .font-btn:hover, .toolbar .zoom-select:hover { background: rgba(128,134,139,.18); }
   .toolbar .sep { height: 20px; margin: 0 6px; background: rgba(128,134,139,.4); }
@@ -6006,6 +6011,33 @@
   document.querySelector('.toolbar.tb2').appendChild(strip2);
   let ctxKey = null;
   const CTX_TITLES = { fichier: 'Fichier', edit: '\u00c9dition', view: 'Affichage', insert: 'Insertion', format: 'Format', tools: 'Outils' };
+  const SHORT_LBL = {
+    'cmd:selectAll': 'S\u00e9lect.', '#btnFind': 'Rechercher', 'dm:rev': 'Suivi', 'dm:cmt': 'Commenter', 'dm:cmts': 'Commentaires', 'dm:syn': 'Synonymes',
+    '#btnTheme': 'Th\u00e8me', '#pagesToggle': 'Pages', 'dm:tocp': 'Sommaire', 'dm:focus': 'Focus', 'dm:width': 'Largeur', 'dm:autotheme': 'Auto',
+    'dm:orient': 'Orient.', 'dm:wm': 'Filigrane', 'dm:hf': 'En-t\u00eate', 'dm:book': '2 pages', 'dm:nav': 'Volet', 'dm:linenums': 'N\u00b0 lignes',
+    'dm:bmlist': 'Signets', 'dm:vdiff': 'Comparer',
+    '#btnLink': 'Lien', '#btnTable': 'Tableau', '#btnImage': 'Image', '#btnHr': 'Ligne', 'dm:cover': 'Garde', 'dm:toc': 'TDM',
+    'dm:pbreak': 'Saut page', 'dm:fn': 'Note', 'dm:check': 'Case', 'dm:multilist': 'Niveaux', 'dm:bm': 'Signet', 'dm:ref': 'Renvoi',
+    'dm:symbols': 'Symboles', 'dm:sig': 'Signature', 'dm:tab': 'Tabul.', 'dm:caption': 'L\u00e9gende', 'dm:cont': 'R\u00e9daction',
+    'blk:h1': 'Titre 1', 'blk:h2': 'Titre 2', 'blk:h3': 'Titre 3', 'blk:p': 'Texte',
+    '#btnUnlink': 'D\u00e9lien', '#btnClearFormat': 'Effacer', 'dm:spell': 'Orthographe', '#fontBtn': 'Police', 'dm:size': 'Taille',
+    'dm:lh': 'Interligne', 'dm:case': 'Casse', '#hlBtn': 'Surligner', 'dm:cols': 'Colonnes', 'dm:pborder': 'Bordure',
+    'dm:spacing': 'Espacement', 'dm:tabsize': 'Tabul.', 'dm:tmerge': 'Fusionner', 'dm:tsplit': 'Diviser', 'dm:tsort': 'Trier',
+    'dm:tsum': 'Somme', 'dm:tzebra': 'Z\u00e9brage',
+    '#chatSettings': 'R\u00e9glages IA', '#btnPrint': 'Imprimer', 'dm:goal': 'Objectif', 'dm:styles': 'Styles', 'dm:keys': 'Raccourcis',
+    '#dmDuplicate': 'Dupliquer', '#dmMerge': 'Fusionner', '#dmSplit': 'Scinder', '#dmTemplate': 'Mod\u00e8le', 'dm:delTpl': 'Supprimer',
+    'dm:hist': 'Historique', 'dm:info': 'Infos', 'dm:trash': 'Corbeille', 'dm:backup': 'Sauvegarde', 'dm:restore': 'Restaurer',
+    'dm:dmeta': 'M\u00e9tadonn\u00e9es', 'dm:palette': 'Palette', 'dm:stats2': 'Stats', 'dm:dictate': 'Dict\u00e9e', 'dm:tts': 'Lecture',
+    'dm:typo': 'Typo', 'dm:protpl': 'Mod\u00e8les pro', 'dm:snips': 'Snippets', 'dm:fmtcopy': 'Cop. format', 'dm:fmtapply': 'Appl. format',
+    'dm:insertdoc': 'Ins\u00e9rer doc',
+    '#homeNew': 'Nouveau', '#drawerOpenFile': 'Ouvrir', '@drawer': 'Panneau', '#drawerSave': 'Enregistrer', '#drawerSaveAs': 'Enreg. sous',
+    '#drawerPdf': 'PDF', '#btnShare': 'Partager', '#drawerZipExport': 'Export ZIP', '#drawerZipImport': 'Import ZIP'
+  };
+  function shortLabel(label, act) {
+    if (act.indexOf('zoom:') === 0) return label.replace('Zoom ', '');
+    if (SHORT_LBL[act]) return SHORT_LBL[act];
+    return label.split(/[\s(:]/)[0];
+  }
   function toolBtn(label, act) {
     const b = document.createElement('button');
     const p = act === '@drawer' ? FILE_ICONS['@drawer'] : (FILE_ICONS[act] && ctxKey === 'fichier' ? FILE_ICONS[act] : ACT_ICONS[act]);
@@ -6013,6 +6045,10 @@
       b.className = 'tool';
       b.innerHTML = ic(p);
       b.title = label;
+      const lb = document.createElement('span');
+      lb.className = 'ctx-lbl';
+      lb.textContent = shortLabel(label, act);
+      b.appendChild(lb);
     } else {
       b.className = 'ctx-txt';
       b.textContent = act.indexOf('zoom:') === 0 ? label.replace('Zoom ', '') : label;
